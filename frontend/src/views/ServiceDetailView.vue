@@ -332,7 +332,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
       <RouterLink class="dash-link" :to="`/olaylar/${openIncident.id}`">{{ openIncident.analysis_status === 'complete' ? copy().ready : copy().openIncident }}</RouterLink>
     </p>
     <p v-if="custom" class="svc-window" role="status">{{ customText }} <button type="button" class="dash-link" @click="clearWindow">{{ copy().wholeRange }}</button></p>
-    <div class="svc-grid">
+    <div class="svc-grid" data-tour="svc-charts">
       <section v-for="panel in panels" :key="panel.key" class="dash-panel svc-panel" :aria-labelledby="`panel-${panel.key}`">
         <div class="svc-panel-head">
           <h2 :id="`panel-${panel.key}`">{{ panel.title }}</h2>
@@ -347,15 +347,15 @@ onMounted(() => { if (!overview.data) void overview.load(); });
         <p v-if="panel.reference && !panel.reference.length && !referenceLoading" class="dash-note">{{ copy().noYesterday }}</p>
       </section>
     </div>
-    <section v-if="showChecks && checks" class="dash-panel" aria-labelledby="checks-title">
+    <section v-if="showChecks && checks" class="dash-panel" data-tour="svc-checks" aria-labelledby="checks-title">
       <h2 id="checks-title" class="svc-section-title">{{ copy().checks }}</h2>
       <ServiceChecks :service="serviceName" :checks="checks" />
     </section>
-    <section v-if="releases.length" class="dash-panel" aria-labelledby="releases-title">
+    <section v-if="releases.length" class="dash-panel" data-tour="svc-releases" aria-labelledby="releases-title">
       <h2 id="releases-title" class="svc-section-title">{{ copy().releases }}</h2>
       <ReleaseList :releases="releases" :now="now" />
     </section>
-    <section v-if="callers.length || callees.length" class="dash-panel" aria-labelledby="deps-title">
+    <section v-if="callers.length || callees.length" class="dash-panel" data-tour="svc-deps" aria-labelledby="deps-title">
       <h2 id="deps-title" class="svc-section-title">{{ copy().dependencies }}</h2>
       <ServiceMapLocal :service="serviceName" :callers="callers" :callees="callees" :statuses="statuses" />
       <p class="dash-note">{{ copy().deps(callers, callees) }}</p>

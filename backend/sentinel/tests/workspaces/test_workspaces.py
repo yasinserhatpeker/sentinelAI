@@ -125,7 +125,7 @@ class WorkspaceScopeTests(TestCase):
     def test_every_dashboard_data_view_activates_a_workspace(self):
         unscoped = {
             "HealthView", "TelemetryIngestView", "OtlpTracesView", "OtlpMetricsView",
-            "TechnicalEvidenceIngestView", "DeploymentIngestView", "CsrfView", "LoginView", "RefreshView", "LogoutView", "SignupView",
+            "TechnicalEvidenceIngestView", "DeploymentIngestView", "IngestPingView", "CsrfView", "LoginView", "RefreshView", "LogoutView", "SignupView",
             # Single sign-on: browser navigations before any session, and linking for the signed-in user.
             "SsoStartView", "SsoCallbackView", "SsoLinkView",
             "WorkspaceListView",
@@ -279,6 +279,47 @@ class IngestionKeyAndQuotaTests(TestCase):
         self.assertFalse(revoked.json()["key"]["active"])
         self.assertEqual(self.send(token, self.metrics("api")).status_code, 401)
         self.assertEqual(self.send(f"snt_{key.prefix}_wrong", self.metrics("api")).status_code, 401)
+
+    def ping(self, token):
+        return self.client.post("/api/otlp/v1/ping", "x" * 4096, content_type="application/octet-stream",
+                                HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    def test_ping_confirms_the_key_and_stores_nothing(self):
+        token = self.create_key().json()["token"]
+        key = IngestionKey.objects.get()
+        self.assertIsNone(key.last_used_at)
+        response = self.ping(token)
+        self.assertEqual((response.status_code, response.json()), (200, {"status": "ok"}))
+        key.refresh_from_db()
+        self.assertIsNotNone(key.last_used_at)
+        self.assertFalse(WorkspaceService.objects.filter(workspace=self.workspace).exists())
+        with use_workspace(self.workspace):
+            self.assertFalse(TelemetryEvent.objects.exists())
+
+    def test_repeated_ping_moves_last_use_forward(self):
+        token = self.create_key().json()["token"]
+        key = IngestionKey.objects.get()
+        earlier = timezone.now() - timedelta(seconds=30)
+        IngestionKey.objects.filter(pk=key.pk).update(last_used_at=earlier)
+        self.assertEqual(self.ping(token).status_code, 200)
+        key.refresh_from_db()
+        self.assertGreater(key.last_used_at, earlier)
+
+    def test_ping_is_limited_per_key(self):
+        token = self.create_key().json()["token"]
+        codes = [self.ping(token).status_code for _ in range(21)]
+        self.assertEqual(codes[:20], [200] * 20)
+        self.assertEqual(codes[20], 429)
+
+    def test_ping_rejects_wrong_revoked_and_other_credentials(self):
+        token = self.create_key().json()["token"]
+        key = IngestionKey.objects.get()
+        self.assertEqual(self.ping(f"snt_{key.prefix}_wrong").status_code, 401)
+        self.assertIn(self.ping(TEST_KEY).status_code, (401, 403))
+        self.assertIn(self.client.post("/api/otlp/v1/ping", HTTP_AUTHORIZATION=bearer_token(self.owner)).status_code, (401, 403))
+        self.assertIn(self.client.post("/api/otlp/v1/ping").status_code, (401, 403))
+        self.client.post(f"/api/workspaces/v1/keys/{key.pk}/revoke/", HTTP_AUTHORIZATION=bearer_token(self.owner))
+        self.assertEqual(self.ping(token).status_code, 401)
 
     def test_operator_member_cannot_manage_keys(self):
         operator = make_member(self.workspace, "op@acme.test", role=WorkspaceMembership.Role.OPERATOR)

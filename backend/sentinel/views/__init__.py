@@ -9,6 +9,7 @@ from .ingestion import (
     OtlpMetricsView,
     TechnicalEvidenceIngestView,
     DeploymentIngestView,
+    IngestPingView,
 )
 from .telemetry import (
     TraceDetailView,
@@ -53,6 +54,7 @@ __all__ = [
     "TelemetryIngestView",
     "OtlpTracesView",
     "OtlpMetricsView",
+    "IngestPingView",
     "TechnicalEvidenceIngestView",
     "DeploymentIngestView",
     "TraceDetailView",

@@ -139,7 +139,7 @@ onMounted(() => {
     <ol v-if="!failed && !(loading && !items.length) && items.length" class="inbox-list">
       <li v-for="item in items" :key="item.id" :class="{ 'inbox-item--unread': !item.read_at, 'is-selecting': selecting }">
         <input v-if="selecting" type="checkbox" class="inbox-check" :checked="checked.has(item.id)" :aria-label="words().pick(inboxLine(item))" @change="toggle(item.id)" />
-        <RouterLink :to="{ name: 'incidents', params: { id: item.incident_id } }" @click="open(item)">
+        <RouterLink :to="{ name: 'incidents', params: { id: item.incident_id }, query: { kaynak: 'bildirim' } }" @click="open(item)">
           <span class="inbox-dot" aria-hidden="true" />
           <span class="inbox-text">
             <strong>{{ inboxLine(item) }}</strong>

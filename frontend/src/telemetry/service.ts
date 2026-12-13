@@ -35,3 +35,9 @@ export function getSeries(
   const query = new URLSearchParams(Object.entries(scope).filter((entry): entry is [string, string] => Boolean(entry[1])));
   return readJson<TelemetrySeriesResponse>(`/api/telemetry/v1/series/?${query}`, token);
 }
+
+/** Read-only service insights (spec service-page-insights): `releases.v1` and `checks.v1`. */
+export function getInsight<T>(kind: "releases" | "checks", token: string, scope: Record<string, string>) {
+  const query = new URLSearchParams(Object.entries(scope).filter((entry) => Boolean(entry[1])));
+  return readJson<T>(`/api/telemetry/v1/${kind}/?${query}`, token);
+}

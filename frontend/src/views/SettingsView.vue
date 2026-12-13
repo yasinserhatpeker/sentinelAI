@@ -33,7 +33,7 @@ const words = defineCopy({
     test: "Test mesajı gönder", testSent: "Test mesajı gönderildi.", testFailed: (code: string) => `Test mesajı gönderilemedi (${code}).`,
     on: "Açık", off: "Kapalı", turnOn: "Aç", turnOff: "Kapat", remove: "Sil", editAction: "Düzenle",
     removeTitle: "Kanal silinsin mi?", removeBody: (name: string) => `${name} kanalına artık mesaj gönderilmeyecek. Bu işlem geri alınamaz.`, removed: "Kanal silindi.",
-    appearance: "Görünüm", appearanceNote: "Yalnızca bu tarayıcıda geçerlidir ve üst çubuktaki seçeneklerle aynıdır.",
+    appearance: "Görünüm",
     theme: "Tema", light: "Açık", dark: "Koyu", languageLabel: "Dil",
     // Each language keeps its own name in both interfaces.
     languages: { tr: "Türkçe", en: "English" },
@@ -53,7 +53,7 @@ const words = defineCopy({
     test: "Send test message", testSent: "Test message sent.", testFailed: (code: string) => `Test message failed (${code}).`,
     on: "On", off: "Off", turnOn: "Turn on", turnOff: "Turn off", remove: "Delete", editAction: "Edit",
     removeTitle: "Delete this channel?", removeBody: (name: string) => `${name} will no longer get messages. This can't be undone.`, removed: "Channel deleted.",
-    appearance: "Appearance", appearanceNote: "Applies in this browser only and matches the choices in the top bar.",
+    appearance: "Appearance",
     theme: "Theme", light: "Light", dark: "Dark", languageLabel: "Language",
     languages: { tr: "Türkçe", en: "English" },
     failed: "Couldn't load settings. Refresh the page.",
@@ -303,7 +303,6 @@ onMounted(load);
 
       <section class="settings-card" aria-labelledby="appearance-title">
         <h2 id="appearance-title">{{ words().appearance }}</h2>
-        <p class="settings-note">{{ words().appearanceNote }}</p>
         <div class="settings-field">
           <span>{{ words().theme }}</span>
           <SegmentedTabs v-model="theme" :options="themeTabs" :label="words().theme" />

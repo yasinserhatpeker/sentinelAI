@@ -137,6 +137,8 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       OTEL_SERVICE_NAME: sentinel-worker
       MODEL_ARTIFACT_DIR: /var/lib/sentinelai/models
+      # The fault watchdog (recover_expired_fault_experiments) signs stop requests.
+      SENTINEL_FAULT_CONTROL_SECRET: ${SENTINEL_FAULT_CONTROL_SECRET:-}
       SENTINEL_NOTIFICATION_KEY: ${SENTINEL_NOTIFICATION_KEY:-}
       SENTINEL_NOTIFICATIONS_ENABLED: ${SENTINEL_NOTIFICATIONS_ENABLED:-true}
       SENTINEL_PUBLIC_URL: ${SENTINEL_PUBLIC_URL:-http://localhost:5174}

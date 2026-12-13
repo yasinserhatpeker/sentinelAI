@@ -29,6 +29,7 @@ import { getSeries } from "../telemetry/service";
 import { serviceGlyph, serviceRole } from "../telemetry/service-view";
 import type { SeriesPoint } from "../telemetry/types";
 import { bucketMs } from "../telemetry/range";
+import { setPageHead } from "../stores/page-head";
 import { parseServiceWindow, windowBucket, windowQuery, type CustomWindow } from "../telemetry/service-window";
 
 const route = useRoute();
@@ -40,14 +41,16 @@ const gate = createLatestGate();
 
 const copy = defineCopy({
   tr: {
+    // The page sentence: the service name, then its state (spec dashboard-landing-language AC1).
+    head: { degraded: " normalin dışında.", healthy: " normal çalışıyor.", recovering: " normale döndü, olay hâlâ açık.", unknown: " şu an ölçüm göndermiyor." },
     ranges: { "1h": "1 sa", "6h": "6 sa", "24h": "24 sa" } as Record<TimeRange, string>,
     rangeWords: { "1h": "Son bir saatte", "6h": "Son 6 saatte", "24h": "Son 24 saatte" } as Record<TimeRange, string>,
     startWords: { "1h": "1 saat önce", "6h": "6 saat önce", "24h": "dün bu saat" } as Record<TimeRange, string>,
     latency: "Yanıt süresi", errors: "Hatalar", traffic: "Trafik",
     requests: (value: string) => `${value} istek`,
-    latencyWarn: "En yavaş istekler her zamankinden geç dönüyor.", latencyOk: "En yavaş istekler bile olağan sürede dönüyor.",
-    errorsWarn: "Hatayla dönen istekler her zamankinden fazla.", errorsOk: "Hatayla dönen istekler olağan seviyede.",
-    trafficWarn: "Gelen istek sayısı olağanın dışında.", trafficOk: "Gelen istek sayısı olağan.",
+    latencyWarn: "En yavaş istekler her zamankinden geç dönüyor.", latencyOk: "En yavaş istekler bile normal sürede dönüyor.",
+    errorsWarn: "Hatayla dönen istekler her zamankinden fazla.", errorsOk: "Hatayla dönen istekler normal seviyede.",
+    trafficWarn: "Gelen istek sayısı normalin dışında.", trafficOk: "Gelen istek sayısı normal.",
     services: "Servis", rangeLabel: "Zaman aralığı", yesterday: "Dün bu saatte", incident: "Olay", started: "Başladı", status: "Durum",
     notFound: (name: string) => `“${name}” adında izlenen bir servis yok. Listeden bir servis seçin.`,
     error: (code: string) => `Servis ölçümleri alınamadı (${code}).`,
@@ -61,9 +64,9 @@ const copy = defineCopy({
     wholeRange: "Tüm aralığa dön",
     checks: "Kontroller", releases: "Sürümler",
     inWindow: "Seçilen aralıkta", endNormal: "Aralığın sonunda normal", endAbove: "Aralığın sonunda normalin üstünde",
-    dragHint: "Daha dar bir zaman aralığı seçmek için grafikte sürükleyin.",
   },
   en: {
+    head: { degraded: " is outside its normal.", healthy: " is working normally.", recovering: " is back to normal. The incident is still open.", unknown: " isn't sending measurements right now." },
     ranges: { "1h": "1 h", "6h": "6 h", "24h": "24 h" },
     rangeWords: { "1h": "Over the last hour", "6h": "Over the last 6 hours", "24h": "Over the last 24 hours" },
     startWords: { "1h": "1 hour ago", "6h": "6 hours ago", "24h": "this time yesterday" },
@@ -85,7 +88,6 @@ const copy = defineCopy({
     wholeRange: "Back to the whole range",
     checks: "Checks", releases: "Releases",
     inWindow: "In the selected range", endNormal: "Normal at the end of the range", endAbove: "Above normal at the end of the range",
-    dragHint: "Drag across a chart to pick a narrower time range.",
   },
 });
 
@@ -162,6 +164,10 @@ const sentence = computed(() => serviceSentence({
 // A new project has no service to pick yet; say so instead of showing an empty picker.
 const noServices = computed(() => !serviceName.value && scope.loaded && !services.value.length);
 const unknownService = computed(() => error.value === "telemetry_service_not_found" || (Boolean(overview.data) && scope.loaded && !overview.data!.services.some((item) => item.service === serviceName.value) && !scope.services.includes(serviceName.value)));
+// The name is orange only while the service is outside its normal.
+watch([serviceName, () => overviewService.value?.status, unknownService, sentence], ([name, status, unknown, line]) => {
+  setPageHead(name && status && !unknown ? { parts: [{ text: name, off: status === "degraded" }, { text: copy().head[status] }], line } : null);
+}, { immediate: true });
 const openIncident = computed(() => incidents.value.find((item) => item.status !== "resolved") ?? null);
 const statuses = computed(() => Object.fromEntries((overview.data?.services ?? []).map((item) => [item.service, item.status])));
 const callers = computed(() => (overview.data?.dependencies ?? []).filter(([, to]) => to === serviceName.value).map(([from]) => from));
@@ -322,11 +328,10 @@ onMounted(() => { if (!overview.data) void overview.load(); });
   </section>
   <template v-else-if="serviceName">
     <p v-if="error" class="dash-notice dash-notice--error" role="alert">{{ copy().error(error) }}</p>
-    <p class="svc-summary" role="status">{{ sentence }}
-      <RouterLink v-if="openIncident" class="dash-link" :to="`/olaylar/${openIncident.id}`">{{ openIncident.analysis_status === 'complete' ? copy().ready : copy().openIncident }}</RouterLink>
+    <p v-if="openIncident" class="svc-summary" role="status">
+      <RouterLink class="dash-link" :to="`/olaylar/${openIncident.id}`">{{ openIncident.analysis_status === 'complete' ? copy().ready : copy().openIncident }}</RouterLink>
     </p>
     <p v-if="custom" class="svc-window" role="status">{{ customText }} <button type="button" class="dash-link" @click="clearWindow">{{ copy().wholeRange }}</button></p>
-    <p v-else class="svc-window-hint">{{ copy().dragHint }}</p>
     <div class="svc-grid">
       <section v-for="panel in panels" :key="panel.key" class="dash-panel svc-panel" :aria-labelledby="`panel-${panel.key}`">
         <div class="svc-panel-head">
@@ -378,7 +383,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 .svc-role { color: var(--color-muted); font-size: var(--text-base); }
 .svc-title { margin: 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 600; }
 .svc-summary { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 500; line-height: 1.5; }
-.svc-summary .dash-link { margin-left: 6px; }
+
 .svc-compare[aria-pressed="true"] { border-color: var(--select-mark); background: var(--select-bg); color: var(--select-ink); }
 .svc-compare-swatch { width: 16px; border-top: 2px dashed currentColor; }
 .svc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -390,8 +395,6 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 .svc-empty { padding: 20px 0; }
 .svc-window { margin: 0; padding: 8px 12px; border: 1px solid var(--color-line); border-left: 3px solid var(--color-focus); border-radius: var(--radius-md); background: var(--color-card); color: var(--color-heading); font-size: var(--text-sm); }
 .svc-window .dash-link { margin-left: 6px; }
-.svc-window-hint { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
-@media (pointer: coarse) { .svc-window-hint { display: none; } }
 .svc-recent { display: grid; gap: 12px; }
 .svc-incident { color: var(--color-heading); text-decoration: none; }
 @media (hover: hover) { .svc-incident:hover { color: var(--color-link); text-decoration: underline; } }

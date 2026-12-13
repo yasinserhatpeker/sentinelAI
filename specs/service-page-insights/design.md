@@ -157,8 +157,8 @@ The work is built in the order where each step reuses the one before it:
   - `instance_count` is `null` when no aggregate exists in the last 24 hours.
   - Each result: `{ "signal": "latency|errors|cpu|memory|queue|database|tasks", "value",
     "usual", "unit", "flagged", "flagged_minutes" }`. `flagged_minutes` (added during the
-    manual check) says how long detection saw the signal differ, because the value is the
-    window's median.
+    manual check) says how long detection saw the signal differ, and `flagged_value` is the
+    median of those minutes, because the window's median can match the usual value.
   - Only signals with at least one non-null feature value in the window are listed.
 - Compatibility: both are new routes. Nothing existing changes shape.
 

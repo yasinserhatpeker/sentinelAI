@@ -12,12 +12,10 @@ const copy = defineCopy({
   tr: {
     verdict: { steady: "Değişiklik yok", worse: "Kötüleşti", better: "İyileşti", not_enough_data: "Veri yetersiz", too_recent: "Yeni" },
     commit: (value: string) => `commit ${value}`,
-    note: "Her sürüm, yayından önceki ve sonraki 30 dakikayla karşılaştırılır.",
   },
   en: {
     verdict: { steady: "No change", worse: "Worse", better: "Better", not_enough_data: "Not enough data", too_recent: "New" },
     commit: (value: string) => `commit ${value}`,
-    note: "Each release is compared with the 30 minutes before and after it went out.",
   },
 });
 
@@ -27,7 +25,6 @@ const clock = (iso: string) => new Date(iso).toLocaleString(intlLocale(), { day:
 
 <template>
   <div class="releases">
-    <p class="dash-note">{{ copy().note }}</p>
     <ol class="releases-list">
       <li v-for="release in releases" :key="release.id" class="release">
         <div class="release-head">

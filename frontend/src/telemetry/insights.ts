@@ -15,7 +15,7 @@ export interface Release {
 export interface ReleasesResponse { schema_version: "releases.v1"; results: Release[] }
 
 export type CheckSignal = "latency" | "errors" | "cpu" | "memory" | "queue" | "database" | "tasks";
-export interface Check { signal: CheckSignal; value: number; usual: number | null; unit: string; flagged: boolean; flagged_minutes: number }
+export interface Check { signal: CheckSignal; value: number; usual: number | null; unit: string; flagged: boolean; flagged_minutes: number; flagged_value: number | null }
 export interface ChecksResponse { schema_version: "checks.v1"; instance_count: number | null; unattributed_minutes: number; results: Check[] }
 
 export function getReleases(token: string, scope: { environment: string; service: string }) {
@@ -42,6 +42,7 @@ const copy = defineCopy({
       tasks: (value: string, usual: string | null) => `${value} görev hatayla bitti${usual ? `, normalde ${usual}` : ""}.`,
     },
     differed: (minutes: number) => `Bu aralıkta ${minutes} dakika her zamankinden farklıydı.`,
+    differedValue: (minutes: number) => `Bu değer, farklı geçen ${minutes} dakikaya ait.`,
     names: { latency: "Yanıt süresi", errors: "Hatalı istekler", cpu: "İşlemci", memory: "Bellek", queue: "Kuyruk", database: "Veritabanı", tasks: "Görevler" },
   },
   en: {
@@ -60,6 +61,7 @@ const copy = defineCopy({
       tasks: (value: string, usual: string | null) => `${value} tasks ended with an error${usual ? `, usually ${usual}` : ""}.`,
     },
     differed: (minutes: number) => `It differed from usual for ${minutes} minutes in this range.`,
+    differedValue: (minutes: number) => `This value covers the ${minutes} minutes that differed.`,
     names: { latency: "Response time", errors: "Failed requests", cpu: "CPU", memory: "Memory", queue: "Queue", database: "Database", tasks: "Tasks" },
   },
 });
@@ -92,6 +94,10 @@ export function formatCheckValue(check: Pick<Check, "signal" | "unit">, value: n
 
 export function checkSentence(check: Check): string {
   const usual = check.usual === null ? null : formatCheckValue(check, check.usual);
+  // A flagged row shows the value of the minutes that differed: the whole window's median can match the usual value.
+  if (check.flagged && check.flagged_minutes && check.flagged_value !== null) {
+    return `${copy().check[check.signal](formatCheckValue(check, check.flagged_value), usual)} ${copy().differedValue(check.flagged_minutes)}`;
+  }
   const base = copy().check[check.signal](formatCheckValue(check, check.value), usual);
   return check.flagged && check.flagged_minutes ? `${base} ${copy().differed(check.flagged_minutes)}` : base;
 }

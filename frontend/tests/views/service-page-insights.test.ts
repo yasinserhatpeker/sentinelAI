@@ -33,7 +33,7 @@ describe("service page", () => {
   });
 
   it("marks releases on the incident chart from the incident context (AC1)", () => {
-    expect(read("components/dashboard/IncidentMetricPanel.vue")).toContain('props.incident.context?.deployments');
+    expect(read("components/dashboard/IncidentMetricPanel.vue")).toContain("incidentReleases(props.incident)");
     expect(read("components/dashboard/MetricChart.vue")).toContain('class="chart-release"');
   });
 });

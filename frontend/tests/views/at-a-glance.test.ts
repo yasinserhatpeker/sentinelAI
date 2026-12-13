@@ -48,7 +48,7 @@ describe("incident header, rows and phone bar (AC3–AC6)", () => {
 
   it("keeps the head steady only on wide screens, under the top bar", () => {
     expect(css).toMatch(/@media \(min-width: 1181px\) \{\s*\.incident-steady \{ position: sticky; top: 56px;/);
-    for (const id of ["finding-title", "evidence-title", "incident-record-title", "affected-title"]) expect(view).toContain(`jump('${id}')`);
+    for (const id of ["deviation-title", "group-title", "finding-title"]) expect(view).toContain(`jump('${id}')`);
   });
 
   it("repeats the same take and resolve buttons in a bottom bar at 640 px and below", () => {

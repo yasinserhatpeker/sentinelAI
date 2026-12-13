@@ -25,7 +25,7 @@ import { useTourStore } from "../stores/tour";
 import { pageHead, setPageHead } from "../stores/page-head";
 import { useWorkspaceStore } from "../stores/workspace";
 import { defineCopy } from "../i18n";
-import { navLabels, navLines, type NavKey } from "../i18n/nav";
+import { navLabels, type NavKey } from "../i18n/nav";
 import { dashboardHome } from "../router/access";
 import { unreadBadge } from "../notifications/labels";
 import { UPGRADE_PATH } from "../workspace/plan";
@@ -81,7 +81,6 @@ const { helpOpen } = useShortcuts((path) => navigationGroups.value.some((group) 
 const canSeeSettings = computed(() => navigationGroups.value.some((group) => group.some((item) => item.nav === "settings")));
 const settingsLabel = computed(() => navLabels().settings);
 const pageLabel = computed(() => navLabels()[pageNav.value] ?? navLabels().overview);
-const pageLine = computed(() => navLines()[pageNav.value] ?? "");
 
 watch(() => route.fullPath, () => { navOpen.value = false; });
 // A page sentence belongs to one page; the next page sets its own.
@@ -167,7 +166,7 @@ onBeforeUnmount(() => {
         <div class="dash-head-text">
           <h1 v-if="pageHead"><template v-for="(part, index) in pageHead.parts" :key="index"><span v-if="part.off" class="is-off">{{ part.text }}</span><template v-else>{{ part.text }}</template></template></h1>
           <h1 v-else>{{ pageLabel }}</h1>
-          <p v-if="pageHead ? pageHead.line : pageLine">{{ pageHead ? pageHead.line : pageLine }}</p>
+          <p v-if="pageHead?.line">{{ pageHead.line }}</p>
         </div>
         <div class="dash-head-tools">
           <div id="dash-head-actions" class="dash-head-actions"></div>

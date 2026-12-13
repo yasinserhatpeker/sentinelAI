@@ -211,16 +211,13 @@ function jump(id: string) {
 // Arriving from a Slack, Teams or inbox link (item 20): focus the action that takes the incident.
 const takeButton = ref<HTMLButtonElement | null>(null);
 const assignButton = ref<HTMLButtonElement | null>(null);
-const notified = ref(false);
 watch(() => [props.fromNotification, props.selected?.id] as const, async ([from, id]) => {
   if (!from || !id || !props.selected) return;
   emit("notificationHandled");
   if (props.selected.status === "resolved" || props.canChangeStatus === false) return;
-  notified.value = true;
   await nextTick();
   (takeButton.value ?? assignButton.value)?.focus();
 }, { immediate: true });
-watch(() => props.selected?.id, (id, previous) => { if (previous && id !== previous) notified.value = false; });
 const title = computed(() => {
   const incident = props.selected;
   if (!incident) return "";
@@ -237,7 +234,6 @@ const copy = defineCopy({
     today: (time: string) => `bugün ${time}`,
     started: (start: string) => `${atClock(start)} başladı`,
     sections: "Olay bölümleri",
-    fromNotification: "Bu olaya bildirimden geldiniz.",
     defaultFinding: (service: string) => `${service} servisinin ölçümleri normal davranışından ayrıldı.`,
     availability: { metrics: "Ölçümler", logs: "Günlük kayıtları", traces: "İstek izleri", deployments: "Sürüm değişiklikleri" } as Record<string, string>,
     list: "Olay listesi", statusTabs: "Olay durumu",
@@ -270,7 +266,7 @@ const copy = defineCopy({
     evidence: "Kanıtlar", measurement: "Ölçüm", now: "Şimdi", usual: "Normalde", change: "Değişim",
     noMeasurements: "Bu olay için saklanan ölçüm yok.",
     others: "Normalinden sapmayan ya da karşılaştıracak geçmişi olmayan diğer ölçümler",
-    record: "Karar kaydı", recordNote: "Uyarının dayandığı ölçümler burada saklanır. Neden uyarı verildiğine istediğiniz zaman bakabilirsiniz.",
+    record: "Karar kaydı",
     happened: "Ne oldu", releases: "Olay çevresindeki sürümler", related: "İlgili kayıtlar", yes: "var", no: "yok",
     spanKind: "İstek izi", log: "Günlük kaydı", searchAll: "Bu isteği tüm servislerde izle",
     codes: { "http.server": "Gelen istek", "http.client": "Giden istek" } as Record<string, string>,
@@ -282,7 +278,6 @@ const copy = defineCopy({
     today: (time: string) => `today ${time}`,
     started: (start: string) => `Started at ${start}`,
     sections: "Incident sections",
-    fromNotification: "You came to this incident from a notification.",
     defaultFinding: (service: string) => `${service}'s measurements moved away from its usual behavior.`,
     availability: { metrics: "Measurements", logs: "Logs", traces: "Traces", deployments: "Releases" },
     list: "Incident list", statusTabs: "Incident status",
@@ -315,7 +310,7 @@ const copy = defineCopy({
     evidence: "Evidence", measurement: "Measurement", now: "Now", usual: "Usually", change: "Change",
     noMeasurements: "No stored measurements for this incident.",
     others: "Other readings that stayed normal or have no history to compare with",
-    record: "Decision record", recordNote: "The measurements behind this alert are kept here, so you can check at any time why it was raised.",
+    record: "Decision record",
     happened: "What happened", releases: "Releases around the incident", related: "Related records", yes: "available", no: "none",
     spanKind: "Trace", log: "Log", searchAll: "Follow this request across services",
     codes: { "http.server": "Incoming request", "http.client": "Outgoing request" },
@@ -387,7 +382,6 @@ const copy = defineCopy({
       <p v-else-if="missing" class="dash-notice dash-notice--error" role="alert">{{ missing }}</p>
       <p v-else-if="!selected" class="dash-note incident-empty">{{ copy().pick }}</p>
       <template v-else>
-        <p v-if="notified" class="dash-notice incident-notified" role="status">{{ copy().fromNotification }}</p>
         <div class="incident-steady">
           <div class="incident-head-top">
             <p class="incident-meta">
@@ -439,7 +433,6 @@ const copy = defineCopy({
           <p v-if="others.length" class="dash-note evidence-others">{{ copy().others }} {{ others.map((item) => `${item.label} ${item.now}`).join(" · ") }}</p>
           <details ref="record" class="incident-record">
             <summary id="incident-record-title">{{ copy().record }}</summary>
-            <p class="dash-note">{{ copy().recordNote }}</p>
             <EvidenceTable v-if="selected.context.decisions.length" :decisions="selected.context.decisions" />
             <h4>{{ copy().related }}</h4>
             <p class="incident-availability"><span v-for="(available, source) in selected.context.availability" :key="source">{{ availabilityName[source] }}: {{ available ? copy().yes : copy().no }}</span></p>
@@ -570,7 +563,6 @@ const copy = defineCopy({
 .incident-sections { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--text-sm); }
 .incident-detail [tabindex="-1"]:focus { outline: none; }
 .incident-detail h3[id], .incident-record > summary { scroll-margin-top: 180px; }
-.incident-notified { margin: 0; }
 /* Phone action bar (item 24): the same buttons, fixed at the bottom of the panel at 640 px and below. */
 .incident-phone-bar { display: none; }
 @media (max-width: 640px) {

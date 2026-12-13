@@ -15,7 +15,6 @@ import { TelemetryApiError } from "../telemetry/types";
 
 const words = defineCopy({
   tr: {
-    intro: "Projeye kimlerin erişebildiğini ve ne yapabildiğini buradan yönetin.",
     members: "Ekip", count: (n: number) => `${n} kişi`, you: "siz",
     remove: "Çıkar",
     removeTitle: "Ekipten çıkarılsın mı?", removeConfirm: "Evet, çıkar",
@@ -29,7 +28,6 @@ const words = defineCopy({
     noInvites: "Bekleyen davet yok.", loadFailed: "Ekip yüklenemedi. Sayfayı yenileyin.",
   },
   en: {
-    intro: "Manage who can open this project and what they can do.",
     members: "Team", count: (n: number) => (n === 1 ? "1 person" : `${n} people`), you: "you",
     remove: "Remove",
     removeTitle: "Remove from the team?", removeConfirm: "Yes, remove",
@@ -220,7 +218,6 @@ onMounted(load);
 </template>
 
 <style scoped>
-.team-intro { margin: 0 0 20px; color: var(--color-muted); font-size: var(--text-base); line-height: 1.6; }
 .team-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .team-card { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
 .team-count { color: var(--color-muted); font-size: var(--text-sm); }

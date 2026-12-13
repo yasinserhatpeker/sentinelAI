@@ -17,7 +17,7 @@ const copy = defineCopy({
   tr: {
     save: "Görünüm olarak kaydet", update: "Görünümü güncelle", rename: "Yeniden adlandır", remove: "Sil", view: "Görünüm",
     nameTitle: "Görünüme ad verin", renameTitle: "Görünümü yeniden adlandırın", name: "Ad", namePlaceholder: "Örneğin kritik ödeme olayları",
-    nameNote: "Görünüm yalnızca size görünür ve sol menüde Olaylar'ın altında listelenir.", cancel: "Vazgeç", confirm: "Kaydet",
+    cancel: "Vazgeç", confirm: "Kaydet",
     saved: (name: string) => `"${name}" kaydedildi.`, updated: "Görünüm güncellendi.", removed: "Görünüm silindi.",
     removeTitle: (name: string) => `"${name}" silinsin mi?`, removeConfirm: "Evet, sil", removeNote: "Yalnızca bu kayıtlı filtre silinir, olaylar etkilenmez.",
     taken: "Bu adla bir görünüm zaten var.", limit: "En fazla 20 görünüm kaydedebilirsiniz.", failed: "Görünüm kaydedilemedi, yeniden deneyin.",
@@ -25,7 +25,7 @@ const copy = defineCopy({
   en: {
     save: "Save as view", update: "Update view", rename: "Rename", remove: "Delete", view: "View",
     nameTitle: "Name this view", renameTitle: "Rename the view", name: "Name", namePlaceholder: "For example critical payment incidents",
-    nameNote: "Only you see the view. It is listed under Incidents in the side menu.", cancel: "Cancel", confirm: "Save",
+    cancel: "Cancel", confirm: "Save",
     saved: (name: string) => `"${name}" saved.`, updated: "View updated.", removed: "View deleted.",
     removeTitle: (name: string) => `Delete "${name}"?`, removeConfirm: "Yes, delete", removeNote: "Only this saved filter is deleted. Incidents stay as they are.",
     taken: "A view with this name already exists.", limit: "You can save up to 20 views.", failed: "Couldn't save the view, try again.",
@@ -123,7 +123,6 @@ watch(() => [route.query.gorunum, people.views.length] as const, ([id]) => {
           <span>{{ copy().name }}</span>
           <input ref="input" v-model="name" type="text" maxlength="48" required :placeholder="copy().namePlaceholder" />
         </label>
-        <p class="dash-note">{{ copy().nameNote }}</p>
         <div class="view-actions">
           <button type="button" class="dash-btn dash-btn--ghost" @click="dialog?.close()">{{ copy().cancel }}</button>
           <button type="submit" class="dash-btn" :disabled="busy || !name.trim()">{{ copy().confirm }}</button>

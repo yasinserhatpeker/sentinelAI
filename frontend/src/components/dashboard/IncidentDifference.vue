@@ -18,7 +18,6 @@ const gate = createLatestGate();
 const copy = defineCopy({
   tr: {
     title: "Ne farklı",
-    note: "Olay sırasındaki yavaş ya da hatalı istekler, olaydan önceki bir saatteki isteklerle karşılaştırılır.",
     loading: "Karşılaştırma hazırlanıyor",
     error: (code: string) => `Karşılaştırma yüklenemedi (${code}).`,
     gone: "Bu olayın istek kayıtları artık saklanmıyor, bu yüzden karşılaştırma yapılamıyor.",
@@ -28,7 +27,6 @@ const copy = defineCopy({
   },
   en: {
     title: "What is different",
-    note: "Slow or failing requests during the incident are compared with the requests in the hour before it.",
     loading: "Preparing the comparison",
     error: (code: string) => `Couldn't load the comparison (${code}).`,
     gone: "The request records of this incident are no longer kept, so there is nothing to compare.",
@@ -77,7 +75,6 @@ watch(() => props.incident.id, () => { void load(); }, { immediate: true });
             <span>{{ differenceSentence(row) }}</span>
           </li>
         </ul>
-        <p class="dash-note">{{ copy().note }}</p>
       </template>
     </template>
   </div>

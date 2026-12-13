@@ -19,7 +19,7 @@ const words = defineCopy({
     empty: "Bu seçimde kayıt yok.", emptyAll: "Ayarlar, ekip ve olay durumu değiştikçe kim neyi ne zaman yaptı burada listelenir.", emptyFiltered: "Başka türde değişiklikler olabilir.", showAll: "Tüm kayıtları göster", more: "Daha eski kayıtlar", loading: "Yükleniyor", failed: "Geçmiş yüklenemedi. Sayfayı yenileyin.",
     keep: "Saklama süresi", keepNote: "Bu süreden eski kayıtlar her gün silinir. 90 gün ile 7 yıl arasında seçin.",
     days: "gün", save: "Kaydet", saved: "Saklama süresi güncellendi.",
-    exportTitle: "Dışa aktar", exportNote: "Son bir yılın kayıtlarını bir dosya olarak indirin.",
+    exportTitle: "Dışa aktar",
     exportEnterprise: "Dışa aktarma Enterprise planında kullanılabilir.",
   },
   en: {
@@ -28,7 +28,7 @@ const words = defineCopy({
     empty: "No entries for this choice.", emptyAll: "As settings, team and incident status change, who did what and when is listed here.", emptyFiltered: "There may be changes of another kind.", showAll: "Show all entries", more: "Older entries", loading: "Loading", failed: "Couldn't load the history. Refresh the page.",
     keep: "Keep entries for", keepNote: "Entries older than this are deleted every day. Choose between 90 days and 7 years.",
     days: "days", save: "Save", saved: "Retention updated.",
-    exportTitle: "Export", exportNote: "Download the last year's entries as a file.",
+    exportTitle: "Export",
     exportEnterprise: "Export is available on the Enterprise plan.",
   },
 });
@@ -149,7 +149,6 @@ onMounted(() => load());
       <section v-if="canExport" class="dash-panel history-card" aria-labelledby="export-title">
         <h2 id="export-title">{{ words().exportTitle }}</h2>
         <template v-if="exportAllowed">
-          <p class="dash-note">{{ words().exportNote }}</p>
           <div class="history-export">
             <button type="button" class="dash-btn dash-btn--secondary dash-btn--sm" @click="download('csv')">CSV</button>
             <button type="button" class="dash-btn dash-btn--secondary dash-btn--sm" @click="download('jsonl')">JSON Lines</button>

@@ -3,9 +3,9 @@ slug: first-run-onboarding
 title: First-run onboarding — setup first for an empty project, a guided connection and a page-by-page tour in Turkish and English
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 created: 2026-12-13 15:30
-updated: 2026-12-13 18:20
+updated: 2026-12-13 12:35
 ---
 
 # Design — First-run onboarding

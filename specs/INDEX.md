@@ -70,4 +70,5 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | dashboard-saved-views-and-ownership | Saved incident views, incident owner and a profile page | Yasin Serhat Peker | backend | active | 12/12/2026 10:30 | specs/dashboard-saved-views-and-ownership/ |
 | incident-signal-consistency | One status across screens and incident evidence that matches its finding | Yasin Serhat Peker | platform | active | 12/12/2026 14:10 | specs/incident-signal-consistency/ |
 | observability-gaps-plan | Closing the gaps an observability buyer asks about, starting with alert rules and paging | Yasin Serhat Peker | platform | active | 12/12/2026 12:40 | specs/observability-gaps-plan/ |
+| fault-watchdog-secret | Fault watchdog gets its control secret and survives one failed stop | Yasin Serhat Peker | platform | active | 13/12/2026 09:40 | specs/fault-watchdog-secret/ |
 | dashboard-at-a-glance | Dashboard at a glance — status line, readable deviation map, incident duration and list columns, steady incident header, phone actions and message links | Yasin Serhat Peker | frontend | active | 13/12/2026 10:20 | specs/dashboard-at-a-glance/ |

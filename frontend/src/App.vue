@@ -3,6 +3,7 @@
 import { watchEffect } from "vue";
 import { useRoute } from "vue-router";
 
+import AuthTransition from "./components/shared/AuthTransition.vue";
 import ToastHost from "./components/shared/ToastHost.vue";
 import { usePublicPreferences } from "./composables/public-preferences";
 
@@ -26,5 +27,6 @@ watchEffect(() => {
       </div>
     </RouterView>
   </div>
+  <AuthTransition />
   <ToastHost />
 </template>

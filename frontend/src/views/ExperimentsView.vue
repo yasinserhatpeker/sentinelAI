@@ -197,7 +197,7 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
   <p v-if="experiments.error" class="dash-notice dash-notice--error" role="alert">{{ analysisErrorMessage(experiments.error) }}.</p>
 
   <div class="exp-grid">
-    <section class="exp-form" aria-labelledby="exp-form-title">
+    <section class="exp-form" data-tour="experiments" aria-labelledby="exp-form-title">
       <h2 id="exp-form-title" class="sr-only">{{ copy().newTitle }}</h2>
       <fieldset>
         <legend>{{ copy().faultType }}</legend>

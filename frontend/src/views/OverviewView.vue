@@ -300,11 +300,11 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
     <RouterLink class="dash-btn dash-btn--sm" :to="{ name: 'setup' }">{{ copy().emptyAction }}</RouterLink>
   </div>
   <template v-else-if="figures">
-    <p v-if="glance" class="ov-status" :class="`is-${glance.tone}`" role="status">
+    <p v-if="glance" class="ov-status" data-tour="ov-status" :class="`is-${glance.tone}`" role="status">
       <RouterLink v-if="glance.to" :to="glance.to">{{ glance.text }}</RouterLink>
       <span v-else>{{ glance.text }}</span>
     </p>
-    <dl class="ov-figures" :aria-label="copy().figures">
+    <dl class="ov-figures" data-tour="ov-figures" :aria-label="copy().figures">
       <div>
         <dt>{{ copy().open }}</dt>
         <dd><small v-if="figures.open.unit && figures.open.unitFirst">{{ figures.open.unit }}</small><span>{{ figures.open.value }}</span><small v-if="figures.open.unit && !figures.open.unitFirst">{{ figures.open.unit }}</small></dd>
@@ -328,7 +328,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
       </div>
     </dl>
 
-    <section class="dash-panel ov-card" aria-labelledby="ov-chart-title">
+    <section class="dash-panel ov-card" data-tour="ov-lines" aria-labelledby="ov-chart-title">
       <div class="ov-card-head ov-card-head--tabs">
         <div class="ov-card-text">
           <h2 id="ov-chart-title">{{ copy().chartTitle[metric] }}</h2>
@@ -341,7 +341,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
       <ServiceLinesChart v-else :lines="lines" :colors="colors" :start="chartSpan.start" :end="chartSpan.end" :bucket-ms="bucket" :format="format" :label="copy().chartTitle[metric]" :marker="marker" :axis="axis" :highlight="highlight" />
     </section>
 
-    <section class="dash-panel ov-card" aria-labelledby="ov-map-title">
+    <section class="dash-panel ov-card" data-tour="ov-map" aria-labelledby="ov-map-title">
       <div class="ov-card-head ov-card-head--row">
         <h2 id="ov-map-title">{{ copy().map }}</h2>
         <p>{{ copy().mapHint(cellMinutes) }}</p>

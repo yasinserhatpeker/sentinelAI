@@ -181,5 +181,17 @@ class ProfileTests(PeopleFixtures):
         user.refresh_from_db()
         self.assertEqual(user.email, "viewer@acme.test")
 
+    def test_tour_seen_is_set_once_and_not_audited(self):
+        user = self.users["viewer"]
+        self.assertIsNone(self.call("get", "/api/me/v1/profile/", user, slug="").json()["tour_seen_at"])
+        first = self.call("patch", "/api/me/v1/profile/", user, slug="", tour_seen=True)
+        self.assertEqual(first.status_code, 200)
+        seen = first.json()["tour_seen_at"]
+        self.assertIsNotNone(seen)
+        again = self.call("patch", "/api/me/v1/profile/", user, slug="", tour_seen=True).json()
+        self.assertEqual(again["tour_seen_at"], seen)
+        self.assertEqual(self.call("patch", "/api/me/v1/profile/", user, slug="", tour_seen=False).status_code, 400)
+        self.assertFalse(AuditEntry.objects.filter(action="account.profile_updated").exists())
+
     def test_needs_sign_in(self):
         self.assertEqual(self.client.get("/api/me/v1/profile/").status_code, 401)

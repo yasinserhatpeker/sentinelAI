@@ -84,7 +84,8 @@ const words = defineCopy({
     revokeBody: "Services using this key won't be able to send measurements. This can't be undone.",
   },
 });
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 
 import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
 import { useSessionStore } from "../stores/session";
@@ -94,6 +95,10 @@ import { createConnectionCheck, type CheckState } from "../workspace/connection-
 import { collectorSnippet, composeConfigSnippet, composeServiceSnippet, type ConnectionMode, DEFAULT_ENVIRONMENT, deploymentSnippet, directSnippet, keyLine, planLabels, UPGRADE_PATH, usageLabel } from "../workspace/plan";
 import { createIngestionKey, getIngestionKeys, revokeIngestionKey } from "../workspace/service";
 import type { IngestionKey } from "../workspace/types";
+import { CONNECTED_FLAG, DEMO_TOUR_FLAG, needsSetup, setFlag } from "../onboarding/first-run";
+import { CHOICE_ORDER, PING_POLL_MS, PING_WAIT_MS, pingCommand, setupGuide as guide, setupStage, SLOW_AFTER_MS } from "../onboarding/setup-guide";
+import { useSetupProgressStore } from "../stores/setup-progress";
+import { useTourStore } from "../stores/tour";
 
 const session = useSessionStore();
 const workspace = useWorkspaceStore();
@@ -173,6 +178,7 @@ async function createKey() {
     const result = await session.withFreshAccess((token) => createIngestionKey(token, label.value.trim()));
     issued.value = { prefix: result.key.prefix, token: result.token };
     label.value = "";
+    reopened.value = null;
     await loadKeys();
   } catch {
     toasts.error(words().createFailed);
@@ -196,11 +202,16 @@ async function revokeConfirmed() {
 }
 
 async function copy(kind: string, text: string) {
+  // Copying is the moment the person goes to apply a block. When the clipboard is blocked
+  // they copy it by hand, so watching starts either way.
+  if (kind === "ping" && pingState.value !== "waiting") startPing();
+  else if (kind !== "token" && kind !== "deploy" && kind !== "ping") {
+    copiedBlock.value = true;
+    if (checkState.value !== "waiting") startCheck();
+  }
   try {
     await navigator.clipboard.writeText(text);
     copied.value = kind;
-    // Copying a connection block is the moment the user goes to apply it.
-    if (kind !== "token" && kind !== "deploy" && checkState.value !== "waiting") startCheck();
     window.setTimeout(() => { if (copied.value === kind) copied.value = ""; }, 2000);
   } catch {
     copied.value = "";
@@ -208,7 +219,84 @@ async function copy(kind: string, text: string) {
   }
 }
 
-onBeforeUnmount(() => check.stop());
+// Guided setup (spec first-run-onboarding): an empty project walks through one step at a time.
+// It stays guided for this visit after the first service connects, so the success panel shows.
+const router = useRouter();
+const tour = useTourStore();
+const progress = useSetupProgressStore();
+const flags = () => (typeof window === "undefined" ? null : window.sessionStorage);
+const guided = ref(false);
+watch(current, (value) => { if (needsSetup(value)) guided.value = true; }, { immediate: true });
+const CHOICE_KEY = "sentinel-setup-choice";
+const savedChoice = (() => { try { return flags()?.getItem(CHOICE_KEY) as ConnectionMode | null; } catch { return null; } })();
+const choice = ref<ConnectionMode | null>(savedChoice && CHOICE_ORDER.includes(savedChoice) ? savedChoice : null);
+watch(choice, (value) => {
+  if (value) mode.value = value;
+  try { if (value) flags()?.setItem(CHOICE_KEY, value); else flags()?.removeItem(CHOICE_KEY); } catch { /* The choice is asked again next time. */ }
+}, { immediate: true });
+const copiedBlock = ref(false);
+const stage = computed(() => setupStage({
+  hasKey: Boolean(issued.value) || activeKeys.value.length > 0,
+  chosen: choice.value !== null,
+  copied: copiedBlock.value,
+  checking: checkState.value !== "idle",
+}));
+// "Değiştir" reopens a finished step; moving on closes it again. While the check waits, the
+// connection settings stay open, so they can still be copied by hand.
+const reopened = ref<1 | 2 | null>(null);
+const openStep = computed(() => reopened.value ?? (stage.value === 3 ? 2 : stage.value));
+watch(stage, (value) => { reopened.value = null; if (guided.value) progress.set(value); }, { immediate: true });
+const keyLabel = computed(() => activeKeys.value[0]?.label || words().unnamed);
+const connected = computed(() => guided.value && (checkState.value === "connected" || (current.value?.service_count ?? 0) > 0));
+watch(connected, (value) => { if (value) setFlag(flags(), CONNECTED_FLAG); });
+const canOpenDemo = computed(() => !current.value?.is_demo && workspace.available.some((item) => item.slug === "demo"));
+
+function openDemo() {
+  setFlag(flags(), DEMO_TOUR_FLAG);
+  workspace.select("demo", "/genel-durum");
+}
+async function meetDashboard() {
+  await router.push("/genel-durum");
+  tour.start();
+}
+async function toOverview() {
+  await router.push("/genel-durum");
+  tour.maybeStart("overview");
+}
+
+// The test send: copying the line starts watching the key's last use.
+type PingState = "idle" | "waiting" | "ok" | "expired";
+const pingState = ref<PingState>("idle");
+const ping = computed(() => (issued.value ? pingCommand(origin, issued.value.token) : ""));
+let pingTimer: number | undefined;
+let pingStarted = 0;
+function stopPing() { window.clearTimeout(pingTimer); pingTimer = undefined; }
+function startPing() {
+  stopPing();
+  pingState.value = "waiting";
+  pingStarted = Date.now();
+  const prefix = issued.value?.prefix;
+  const tick = async () => {
+    await loadKeys();
+    if (keys.value.some((key) => key.prefix === prefix && key.last_used_at)) { pingState.value = "ok"; return; }
+    if (Date.now() - pingStarted >= PING_WAIT_MS) { pingState.value = "expired"; return; }
+    pingTimer = window.setTimeout(tick, PING_POLL_MS);
+  };
+  pingTimer = window.setTimeout(tick, PING_POLL_MS);
+}
+watch(() => issued.value?.prefix, () => { stopPing(); pingState.value = "idle"; });
+
+// The no-data list: three minutes into the check, and again when it gives up.
+const slow = ref(false);
+let slowTimer: number | undefined;
+watch(checkState, (state) => {
+  window.clearTimeout(slowTimer);
+  if (state === "waiting") { slow.value = false; slowTimer = window.setTimeout(() => { slow.value = true; }, SLOW_AFTER_MS); }
+  if (state === "connected") slow.value = false;
+});
+const showChecklist = computed(() => slow.value || checkState.value === "expired");
+
+onBeforeUnmount(() => { check.stop(); stopPing(); window.clearTimeout(slowTimer); });
 onMounted(() => {
   void workspace.refresh();
   void loadKeys();
@@ -216,14 +304,135 @@ onMounted(() => {
 </script>
 
 <template>
-  <section v-if="current" class="setup-intro" aria-labelledby="setup-title">
+  <template v-if="current && guided">
+    <section v-if="canOpenDemo && !connected" class="setup-demo" aria-labelledby="demo-title">
+      <div>
+        <h2 id="demo-title">{{ guide().demoTitle }}</h2>
+        <p>{{ guide().demoText }}</p>
+      </div>
+      <button type="button" class="dash-btn dash-btn--secondary" @click="openDemo">{{ guide().demoAction }}</button>
+    </section>
+
+    <section v-if="connected" class="setup-card setup-success" aria-labelledby="success-title">
+      <span class="setup-success-mark"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg></span>
+      <h2 id="success-title" role="status">{{ guide().successTitle(arrived.length ? arrived : current.services.map((item) => item.service)) }}</h2>
+      <p>{{ guide().successText }}</p>
+      <div class="setup-success-actions">
+        <button type="button" class="dash-btn" @click="meetDashboard">{{ guide().tourAction }} <span class="dash-arrow" aria-hidden="true">→</span></button>
+        <button type="button" class="dash-btn dash-btn--quiet" @click="toOverview">{{ guide().overviewAction }}</button>
+      </div>
+    </section>
+
+    <section v-else class="setup-card setup-guided" aria-labelledby="guided-title">
+      <h2 id="guided-title" class="setup-say">{{ say }}</h2>
+      <ol class="setup-progress" :aria-label="guide().progress">
+        <li v-for="(name, index) in guide().stages" :key="name" :class="{ 'is-done': index + 1 < stage, 'is-current': index + 1 === stage }" :aria-current="index + 1 === stage ? 'step' : undefined">
+          <span class="setup-progress-dot" aria-hidden="true">{{ index + 1 }}</span>{{ name }}
+        </li>
+      </ol>
+
+      <div class="setup-gstep" :class="{ 'is-open': openStep === 1 }">
+        <div v-if="openStep !== 1" class="setup-folded">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
+          <span>{{ guide().keyDone(keyLabel) }}</span>
+          <button v-if="workspace.canManageKeys" type="button" class="dash-link" @click="reopened = 1">{{ guide().change }}</button>
+        </div>
+        <template v-else>
+          <h3>{{ words().step1 }}</h3>
+          <p class="setup-note">{{ words().step1Note }}</p>
+          <form v-if="workspace.canManageKeys" class="setup-create" @submit.prevent="createKey">
+            <label for="guided-key-label">{{ words().keyName }}</label>
+            <div>
+              <input id="guided-key-label" v-model="label" maxlength="64" :placeholder="words().keyPlaceholder" autocomplete="off" />
+              <button type="submit" class="dash-btn" :disabled="creating">{{ creating ? words().creating : words().create }}</button>
+            </div>
+          </form>
+          <p v-else class="setup-empty">{{ guide().readOnly }}</p>
+        </template>
+        <div v-if="issued" class="setup-issued" role="status">
+          <p><strong>{{ words().ready }}</strong> {{ words().readyNote }}</p>
+          <div class="setup-token">
+            <code>{{ issued.token }}</code>
+            <button type="button" class="dash-btn dash-btn--quiet" @click="copy('token', issued.token)">{{ copied === "token" ? words().copied : words().copy }}</button>
+          </div>
+          <div class="setup-test">
+            <h4>{{ guide().testTitle }}</h4>
+            <p class="setup-note">{{ guide().testText }}</p>
+            <div class="setup-snippet">
+              <pre><code>{{ ping }}</code></pre>
+              <button type="button" class="dash-btn dash-btn--quiet" @click="copy('ping', ping)">{{ copied === "ping" ? words().copied : words().copy }}</button>
+            </div>
+            <p v-if="pingState !== 'idle'" class="setup-check" :data-state="pingState === 'ok' ? 'connected' : pingState" role="status" aria-live="polite">
+              <span v-if="pingState === 'waiting'" class="setup-pulse" aria-hidden="true"></span>
+              <template v-else-if="pingState === 'ok'"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg></template>
+              {{ pingState === "waiting" ? guide().testWaiting : pingState === "ok" ? guide().testOk : guide().testExpired }}
+              <button v-if="pingState === 'expired'" type="button" class="dash-link" @click="startPing">{{ guide().testAgain }}</button>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-gstep" :class="{ 'is-open': openStep === 2, 'is-later': stage < 2 }">
+        <h3 v-if="stage < 2">{{ words().step2 }}</h3>
+        <div v-else-if="openStep !== 2" class="setup-folded">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
+          <span>{{ choice ? guide().choices[choice].label : words().step2 }}</span>
+          <button type="button" class="dash-link" @click="reopened = 2">{{ guide().change }}</button>
+        </div>
+        <template v-else>
+          <h3>{{ words().step2 }}</h3>
+          <fieldset v-if="!choice" class="setup-choices">
+            <legend>{{ guide().choiceTitle }}</legend>
+            <label v-for="id in CHOICE_ORDER" :key="id" class="setup-choice">
+              <input v-model="choice" type="radio" name="setup-choice" :value="id" />
+              <strong>{{ guide().choices[id].label }}</strong>
+              <span>{{ guide().choices[id].who }}</span>
+            </label>
+          </fieldset>
+          <template v-else>
+            <p class="setup-chosen"><strong>{{ guide().choices[choice].label }}</strong> <button type="button" class="dash-link" @click="choice = null">{{ guide().otherWay }}</button></p>
+            <p class="setup-note">{{ modeHint }}</p>
+            <div v-for="block in blocks" :key="block.id" class="setup-block">
+              <p class="setup-file">{{ block.title }}</p>
+              <div class="setup-snippet">
+                <pre><code>{{ block.body }}</code></pre>
+                <button type="button" class="dash-btn dash-btn--quiet" @click="copy(block.id, block.body)">{{ copied === block.id ? words().copied : words().copy }}</button>
+              </div>
+            </div>
+          </template>
+        </template>
+      </div>
+
+      <div class="setup-gstep" :class="{ 'is-open': stage === 3, 'is-later': stage < 3 }">
+        <h3>{{ words().step3 }}</h3>
+        <template v-if="stage === 3">
+          <p class="setup-check" :data-state="checkState" role="status" aria-live="polite">
+            <span v-if="checkState === 'waiting'" class="setup-pulse" aria-hidden="true"></span>
+            {{ checkText }}
+          </p>
+          <div class="setup-check-actions">
+            <button v-if="checkState === 'waiting'" type="button" class="dash-btn dash-btn--quiet" @click="check.stop()">{{ words().stopCheck }}</button>
+            <button v-else type="button" class="dash-btn" @click="startCheck">{{ checkState === "idle" ? words().check : words().recheck }}</button>
+          </div>
+          <div v-if="showChecklist" class="setup-checklist">
+            <h4>{{ guide().checklistTitle }}</h4>
+            <ol>
+              <li v-for="item in guide().checklist" :key="item">{{ item }}</li>
+            </ol>
+          </div>
+        </template>
+      </div>
+    </section>
+  </template>
+
+  <section v-if="current && !guided" class="setup-intro" aria-labelledby="setup-title">
     <div class="setup-intro-text">
       <h2 id="setup-title" class="setup-say">{{ say }}</h2>
       <p class="dash-note">{{ words().intro }}</p>
     </div>
   </section>
 
-  <section v-if="current" class="setup-card setup-steps" aria-labelledby="steps-title">
+  <section v-if="current && !guided" class="setup-card setup-steps" aria-labelledby="steps-title">
     <div class="dash-section-head"><h2 id="steps-title">{{ words().stepsTitle }}</h2></div>
     <ol class="setup-flow">
       <li>
@@ -294,7 +503,22 @@ onMounted(() => {
     </details>
   </section>
 
-  <div v-if="current" class="setup-grid">
+  <component :is="guided ? 'details' : 'div'" v-if="current" :class="guided ? 'setup-card setup-more' : 'setup-rest'">
+    <template v-if="guided">
+      <summary>{{ guide().more }}</summary>
+      <div class="setup-advanced-body">
+        <h3 class="setup-subhead">{{ words().envTitle }}</h3>
+        <p v-if="locale === 'tr'" class="setup-note">Ayarlar ölçümleri <code>{{ DEFAULT_ENVIRONMENT }}</code> ortamı olarak gönderir. Test ortamınızı ayrı görmek için <code>deployment.environment.name</code> değerini örneğin <code>staging</code> yapın. Küçük harf, rakam ve tire kullanın.</p>
+        <p v-else class="setup-note">The settings send measurements as the <code>{{ DEFAULT_ENVIRONMENT }}</code> environment. To see a test environment separately, set <code>deployment.environment.name</code> to something like <code>staging</code>. Use lowercase letters, numbers and hyphens.</p>
+        <h3 class="setup-subhead">{{ words().releasesTitle }}</h3>
+        <p class="setup-note">{{ words().releasesNote }}</p>
+        <div class="setup-snippet">
+          <pre><code>{{ deploySnippet }}</code></pre>
+          <button type="button" class="dash-btn dash-btn--quiet" @click="copy('deploy', deploySnippet)">{{ copied === "deploy" ? words().copied : words().copy }}</button>
+        </div>
+      </div>
+    </template>
+  <div class="setup-grid">
     <section class="setup-card" aria-labelledby="plan-title">
       <div class="dash-section-head">
         <h2 id="plan-title">Plan</h2>
@@ -326,6 +550,7 @@ onMounted(() => {
       <p v-else class="setup-empty">{{ words().noKeys }}</p>
     </section>
   </div>
+  </component>
 
 
   <p v-if="!current && workspace.failed" class="setup-error" role="alert">{{ words().projectFailed }}</p>
@@ -403,6 +628,48 @@ onMounted(() => {
 .setup-note { margin: 0; font-size: var(--text-base); line-height: 1.6; }
 .setup-snippet pre { margin: 0; overflow-x: auto; white-space: pre; overflow-wrap: normal; padding: 18px 120px 18px 20px; border-radius: var(--radius-lg); background: var(--color-scene); color: var(--color-band-ink); font-size: var(--text-sm); line-height: 1.6; }
 .setup-snippet .dash-btn { position: absolute; top: 10px; right: 10px; }
+/* Guided setup for an empty project (spec first-run-onboarding). */
+.setup-rest { display: contents; }
+.setup-demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 18px 22px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface-alt); }
+.setup-demo h2 { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 600; }
+.setup-demo p { margin: 4px 0 0; color: var(--color-muted); font-size: var(--text-base); line-height: 1.5; }
+.setup-guided { gap: 0; }
+.setup-guided > .setup-say { margin-bottom: 16px; }
+.setup-progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.setup-progress li { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 3px solid var(--color-line); color: var(--color-muted); font-size: var(--text-sm); font-weight: 600; }
+.setup-progress li.is-done { border-top-color: var(--color-primary); color: var(--color-heading); }
+.setup-progress li.is-current { border-top-color: var(--color-primary); color: var(--color-heading); }
+.setup-progress-dot { display: inline-grid; width: 22px; height: 22px; place-items: center; border: 1.5px solid currentColor; border-radius: 50%; font-size: var(--text-xs); }
+.setup-progress li.is-done .setup-progress-dot, .setup-progress li.is-current .setup-progress-dot { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
+.setup-gstep { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; padding: 18px 0; border-top: 1px solid var(--color-line); }
+.setup-gstep:last-child { padding-bottom: 0; }
+.setup-gstep h3 { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 600; }
+.setup-gstep.is-later h3 { color: var(--color-muted); font-weight: 500; }
+.setup-gstep h4 { margin: 0; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
+.setup-folded { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--color-heading); font-size: var(--text-base); }
+.setup-folded svg { color: var(--color-toast-success-ink); }
+.setup-folded .dash-link, .setup-chosen .dash-link, .setup-check .dash-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+.setup-test { display: grid; gap: 8px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--color-line); }
+.setup-choices { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.setup-choices legend { margin-bottom: 10px; padding: 0; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
+.setup-choice { position: relative; display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--color-control-line); border-radius: var(--radius-lg); background: var(--color-card); cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease; }
+.setup-choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.setup-choice strong { color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
+.setup-choice span { color: var(--color-muted); font-size: var(--text-sm); }
+@media (hover: hover) { .setup-choice:hover { border-color: var(--color-primary); } }
+.setup-choice:has(input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.setup-chosen { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin: 0; color: var(--color-heading); font-size: var(--text-base); }
+.setup-checklist { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); }
+.setup-checklist ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; color: var(--color-ink); font-size: var(--text-base); line-height: 1.5; }
+.setup-success { align-items: flex-start; }
+.setup-success h2 { margin: 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 600; }
+.setup-success p { margin: 0; color: var(--color-muted); font-size: var(--text-base); }
+.setup-success-mark { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: var(--color-toast-success-bg); color: var(--color-toast-success-ink); }
+.setup-success-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.setup-more { gap: 16px; }
+.setup-more > summary { color: var(--color-heading); font-size: var(--text-base); font-weight: 600; cursor: pointer; }
+@media (hover: hover) { .setup-more > summary:hover { color: var(--color-link); } }
+.setup-more .setup-grid .setup-card { padding: 18px 0 0; border: 0; border-top: 1px solid var(--color-line); border-radius: 0; }
 @media (max-width: 900px) {
   .setup-grid { grid-template-columns: 1fr; }
   .setup-flow > li { padding-left: 40px; }

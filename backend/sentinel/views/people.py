@@ -1,6 +1,7 @@
 """Saved incident views, incident owner and profile (spec dashboard-saved-views-and-ownership)."""
 
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import APIException, NotFound
 from rest_framework.permissions import IsAuthenticated
@@ -136,6 +137,7 @@ def _profile_data(user) -> dict:
         "id": user.pk, "name": user.get_full_name(), "username": user.get_username(), "email": user.email,
         "language": profile.language if profile else UserProfile.Language.TR,
         "theme": profile.theme if profile else UserProfile.Theme.LIGHT,
+        "tour_seen_at": profile.tour_seen_at if profile else None,
     }
 
 
@@ -159,5 +161,12 @@ class ProfileView(APIView):
             preferences = {key: data[key] for key in ("language", "theme") if key in data}
             if preferences:
                 UserProfile.objects.update_or_create(user=request.user, defaults=preferences)
-            audit.record("account.profile_updated", actor=request.user, summary={"fields": ",".join(sorted(data))})
+            if data.get("tour_seen"):
+                # Set once; replaying the tour never clears it. Not a project change, so not audited.
+                profile, _ = UserProfile.objects.get_or_create(user=request.user)
+                if profile.tour_seen_at is None:
+                    UserProfile.objects.filter(pk=profile.pk).update(tour_seen_at=timezone.now())
+            changed = sorted(key for key in data if key != "tour_seen")
+            if changed:
+                audit.record("account.profile_updated", actor=request.user, summary={"fields": ",".join(changed)})
         return Response(_profile_data(request.user))

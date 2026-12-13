@@ -35,7 +35,11 @@ updated: 2026-12-13 18:20
   - 800 and 375 px: bottom sheet, no sideways scroll. The part scrolls under the top bar after the scroll fix. On a phone the incident list does not open an incident, so "Bir olayın üç bölümü" is centred.
   - Empty project ("deneme"): the project switch lands on /kurulum, Kurulum leads the menu with 1/3, the demo card shows and no tour starts. "Demo projeyi aç" switches to the demo and starts the tour at 1 / 12.
   - Demo first visit: the tour starts by itself. Finishing it wrote `tour_seen_at` (PATCH 200, checked in the database).
-  - Not checked in the browser: steps 2–3 of the guided setup, the test send and the success panel. They need a new ingestion key, which was not created without the user's go-ahead. They are covered by unit and API tests.
+  - Guided setup end to end, with the user's go-ahead, on the local "deneme" project (two test keys "kurulum testi" and "kurulum testi 2", one test service `kurulum-test-api`):
+    - The key step folds after a key is created and shows the test line. A wrong key got 401. A valid key turned the page to "Anahtar ve adres doğru." within seconds.
+    - Choosing "Uygulamam zaten OpenTelemetry kullanıyor" showed only that path. Copying started the check. One OTLP metric connected the service and the success panel showed "kurulum-test-api bağlandı.".
+    - Afterwards Kurulum left the top of the menu. "Paneli tanıyın" opened the tour at 1 / 11, with no experiments step outside the demo.
+    - Fixes from this run: watching starts even when the clipboard is blocked, a new key closes a reopened key step, and the connection settings stay open while the check waits.
   - Not checked: dark theme and English in the browser, because both are saved on the profile. Copy parity and guards are tested.
 
 ## Phase 2 — Verification record

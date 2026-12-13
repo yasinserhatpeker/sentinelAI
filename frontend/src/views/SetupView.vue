@@ -178,6 +178,7 @@ async function createKey() {
     const result = await session.withFreshAccess((token) => createIngestionKey(token, label.value.trim()));
     issued.value = { prefix: result.key.prefix, token: result.token };
     label.value = "";
+    reopened.value = null;
     await loadKeys();
   } catch {
     toasts.error(words().createFailed);
@@ -201,15 +202,16 @@ async function revokeConfirmed() {
 }
 
 async function copy(kind: string, text: string) {
+  // Copying is the moment the person goes to apply a block. When the clipboard is blocked
+  // they copy it by hand, so watching starts either way.
+  if (kind === "ping" && pingState.value !== "waiting") startPing();
+  else if (kind !== "token" && kind !== "deploy" && kind !== "ping") {
+    copiedBlock.value = true;
+    if (checkState.value !== "waiting") startCheck();
+  }
   try {
     await navigator.clipboard.writeText(text);
     copied.value = kind;
-    if (kind === "ping") { startPing(); }
-    // Copying a connection block is the moment the user goes to apply it.
-    else if (kind !== "token" && kind !== "deploy") {
-      copiedBlock.value = true;
-      if (checkState.value !== "waiting") startCheck();
-    }
     window.setTimeout(() => { if (copied.value === kind) copied.value = ""; }, 2000);
   } catch {
     copied.value = "";
@@ -239,9 +241,10 @@ const stage = computed(() => setupStage({
   copied: copiedBlock.value,
   checking: checkState.value !== "idle",
 }));
-// "Değiştir" reopens a finished step; moving on closes it again.
+// "Değiştir" reopens a finished step; moving on closes it again. While the check waits, the
+// connection settings stay open, so they can still be copied by hand.
 const reopened = ref<1 | 2 | null>(null);
-const openStep = computed(() => reopened.value ?? stage.value);
+const openStep = computed(() => reopened.value ?? (stage.value === 3 ? 2 : stage.value));
 watch(stage, (value) => { reopened.value = null; if (guided.value) progress.set(value); }, { immediate: true });
 const keyLabel = computed(() => activeKeys.value[0]?.label || words().unnamed);
 const connected = computed(() => guided.value && (checkState.value === "connected" || (current.value?.service_count ?? 0) > 0));

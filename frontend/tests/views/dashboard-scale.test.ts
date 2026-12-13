@@ -110,6 +110,28 @@ describe("top bar", () => {
   });
 });
 
+describe("notification bell and folding menu", () => {
+  const layout = read(join(SRC, "views/DashboardLayout.vue"));
+  const bell = read(join(SRC, "components/dashboard/NotificationBell.vue"));
+
+  it("shows the unread count in the top bar and leads to the full page", () => {
+    expect(layout).toMatch(/dash-topbar-tools[\s\S]*<NotificationBell \/>/);
+    expect(bell).toContain("unreadBadge(notifications.unread)");
+    expect(bell).toContain("{ name: 'notifications' }");
+    // Bildirimler stays in the side menu.
+    expect(layout).toContain("item.nav === 'notifications' && notifications.unread");
+  });
+
+  it("folds the side menu to icons and keeps the names for screen readers and tooltips", () => {
+    expect(layout).toContain(":aria-expanded=\"!collapsed\"");
+    expect(layout).toContain('<span class="dash-nav-label">');
+    expect(layout).toContain(':title="collapsed ? navLabels()[item.nav] : undefined"');
+    const css = read(join(SRC, "styles/dashboard.css"));
+    expect(css).toMatch(/\.dash-shell--collapsed \.dash-nav-label \{ position: absolute; width: 1px;/);
+    expect(css).toMatch(/@media \(min-width: 821px\) \{\n  \.dash-shell--collapsed/);
+  });
+});
+
 describe("incident side panel and narrow screens (AC10)", () => {
   const workspace = readFileSync(join(SRC, "components/dashboard/IncidentWorkspace.vue"), "utf8");
   const view = readFileSync(join(SRC, "views/IncidentsView.vue"), "utf8");

@@ -62,6 +62,11 @@ const points = ref<ChartPoint[]>([]);
 const chosen = ref<Candidate | null>(null);
 const range = ref({ start: 0, end: 0, bucket: "1m" as SeriesBucket });
 
+// Releases of the incident's services and their direct dependencies, from the incident context.
+const releases = computed(() => (props.incident.context?.deployments ?? []).map((item) => ({
+  time: Date.parse(item.deployed_at),
+  label: item.relation === "dependency" || item.service !== props.incident.root_service ? `${item.service} ${item.deployment_id}` : item.deployment_id,
+})));
 const startedAt = computed(() => Date.parse(props.incident.started_at));
 const band = computed(() => observedRange(points.value.filter((point) => point.time < startedAt.value).map((point) => point.value)));
 
@@ -112,7 +117,7 @@ watch(() => props.incident.id, () => { void load(); }, { immediate: true });
     <p v-else-if="error" class="incident-metric-note" role="alert">{{ copy().error(error) }}</p>
     <p v-else-if="!chosen" class="incident-metric-note">{{ copy().none }}</p>
     <template v-else>
-      <MetricChart :points="points" :start="range.start" :end="range.end" :band="band" :marker="startedAt" :unit="chosen.unit" :label="chosen.label" />
+      <MetricChart :points="points" :start="range.start" :end="range.end" :band="band" :marker="startedAt" :releases="releases" :unit="chosen.unit" :label="chosen.label" />
       <p v-if="!band" class="incident-metric-note">{{ copy().noBand }}</p>
     </template>
   </section>

@@ -1,7 +1,6 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AUTH_MIN_VISIBLE_MS, RESTORE_DELAY_MS, RESTORE_MIN_VISIBLE_MS, hideDelay, showDelay } from "../../src/composables/auth-transition";
 
 const login = vi.fn();
 const logout = vi.fn();
@@ -74,29 +73,5 @@ describe("session auth transition", () => {
     store.settleTransition(true);
     store.beginRestore();
     expect(store.transition).toBeNull();
-  });
-});
-
-describe("showDelay", () => {
-  it("shows sign-in and sign-out at once and delays only a restore", () => {
-    expect(showDelay("signing-in")).toBe(0);
-    expect(showDelay("signing-out")).toBe(0);
-    expect(showDelay("restoring")).toBe(RESTORE_DELAY_MS);
-  });
-});
-
-describe("hideDelay", () => {
-  it("keeps sign-in and sign-out up for two seconds", () => {
-    expect(AUTH_MIN_VISIBLE_MS).toBe(2000);
-    expect(hideDelay("signing-in", 1000, 1300, false)).toBe(1700);
-    expect(hideDelay("signing-out", 1000, 1000 + 2050, false)).toBe(0);
-  });
-
-  it("keeps a restore up only long enough to read", () => {
-    expect(hideDelay("restoring", 1000, 1100, false)).toBe(RESTORE_MIN_VISIBLE_MS - 100);
-  });
-
-  it("hides at once after a failed sign-in", () => {
-    expect(hideDelay("signing-in", 1000, 1010, true)).toBe(0);
   });
 });

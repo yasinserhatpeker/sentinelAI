@@ -3,15 +3,12 @@
 import { watchEffect } from "vue";
 import { useRoute } from "vue-router";
 
-import AuthTransition from "./components/shared/AuthTransition.vue";
 import ToastHost from "./components/shared/ToastHost.vue";
-import { pageFade } from "./composables/page-motion";
 import { usePublicPreferences } from "./composables/public-preferences";
 
 const route = useRoute();
 
-// Between the old screen fading out and the new one fading in, <html> shows through.
-// Paint it in the destination's base colour so the crossfade never passes through white.
+// Paint <html> in the screen's base colour, so overscroll and the first frame never flash white.
 const { theme } = usePublicPreferences();
 watchEffect(() => {
   const root = document.documentElement;
@@ -21,16 +18,13 @@ watchEffect(() => {
 
 <template>
   <!-- Keyed by the top-level screen, so dashboard sections do not remount the layout.
-       The old screen fades out first, then the new one fades in (see base.css). -->
+       Screens change at once, with no fade (2026-12-13). -->
   <div class="page-stage">
     <RouterView v-slot="{ Component }">
-      <Transition name="page" v-bind="pageFade">
-        <div :key="route.matched[0]?.path ?? route.path" class="page">
-          <component :is="Component" />
-        </div>
-      </Transition>
+      <div :key="route.matched[0]?.path ?? route.path" class="page">
+        <component :is="Component" />
+      </div>
     </RouterView>
   </div>
-  <AuthTransition />
   <ToastHost />
 </template>

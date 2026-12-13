@@ -50,25 +50,6 @@ html.dash-still .loading-skeleton *::after { animation: none !important; }
 @keyframes skeleton-sweep { to { transform: translateX(100%); } }
 
 /* Auth transition: full-screen veil while signing in, signing out or restoring a session. */
-.auth-transition { position: fixed; z-index: 200; inset: 0; display: grid; place-items: center; padding: 24px; background: var(--color-surface); color: var(--color-ink); font-family: inherit; }
-.auth-transition::before { position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, var(--color-sentinel-surface), transparent 55%); content: ""; opacity: .9; }
-.dark.auth-transition::before { background: radial-gradient(circle at 50% 38%, rgba(94, 150, 203, .16), transparent 55%); }
-.auth-transition-card { position: relative; display: grid; justify-items: center; gap: 10px; text-align: center; }
-.auth-transition-brand { margin: 8px 0 0; color: var(--color-heading); font-size: 22px; }
-.auth-transition-label { margin: 0; color: var(--color-muted); font-size: 15px; font-weight: 500; }
-.auth-transition-bar { position: relative; display: block; width: 160px; height: 3px; margin-top: 10px; overflow: hidden; border-radius: 2px; background: var(--color-line); }
-.auth-transition-bar i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 2px; background: var(--color-sentinel-accent); animation: auth-transition-slide 1.1s cubic-bezier(.45, 0, .25, 1) infinite; }
-.auth-transition-enter-active { transition: opacity 420ms ease, backdrop-filter 420ms ease; }
-.auth-transition-leave-active { transition: opacity 480ms ease; }
-.auth-transition-enter-active .auth-transition-card { transition: opacity 520ms ease 120ms, transform 620ms cubic-bezier(.2, .8, .2, 1) 120ms; }
-.auth-transition-leave-active .auth-transition-card { transition: transform 480ms ease; }
-.auth-transition-enter-from, .auth-transition-leave-to { opacity: 0; }
-.auth-transition-enter-from .auth-transition-card { opacity: 0; transform: translateY(12px) scale(.98); }
-.auth-transition-leave-to .auth-transition-card { transform: translateY(-6px); }
-@keyframes auth-transition-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-@media (prefers-reduced-motion: reduce) { .auth-transition-bar i { width: 100%; animation: none; opacity: .6; } .auth-transition *, .auth-transition-enter-active, .auth-transition-leave-active { animation: none; transition: none; } }
-html.dash-still .auth-transition-bar i { width: 100%; animation: none; opacity: .6; }
-html.dash-still .auth-transition * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .skeleton-line::after, .skeleton-value::after, .skeleton-chart::after, .skeleton-chart-values i::after { animation: none; } }
 
 @media (max-width: 1180px) {

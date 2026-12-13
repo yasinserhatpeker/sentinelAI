@@ -59,7 +59,7 @@ function hideSingle() {
 <style scoped>
 .checks { display: grid; gap: 10px; }
 .checks-single { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 0; }
-.checks-unattributed { margin: 0; padding: 8px 12px; border-left: 3px solid var(--tint-amber-mark); background: var(--tint-amber-bg); color: var(--tint-amber-ink); font-size: var(--text-sm); border-radius: var(--radius-sm); }
+.checks-unattributed { margin: 0; padding: 8px 12px; border-radius: var(--radius-md); background: var(--tint-amber-bg); color: var(--tint-amber-ink); font-size: var(--text-sm); border-radius: var(--radius-sm); }
 .checks-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .check { display: grid; grid-template-columns: 140px auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--color-line); }
 .check:first-child { border-top: 0; }

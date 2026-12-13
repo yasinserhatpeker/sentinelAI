@@ -161,10 +161,10 @@ onBeforeUnmount(() => {
       <div v-if="workspace.canUpgrade" class="dash-sidebar-foot">
         <RouterLink :to="UPGRADE_PATH" class="dash-btn dash-btn--secondary dash-btn--sm" :title="collapsed ? copy().upgrade : undefined"><NavIcon name="upgrade" /><span class="dash-nav-label">{{ copy().upgrade }}</span></RouterLink>
       </div>
-      <button type="button" class="dash-collapse" aria-controls="dash-navigation" :aria-expanded="!collapsed" :aria-label="collapsed ? copy().expand : copy().collapse" :title="collapsed ? copy().expand : copy().collapse" @click="toggleCollapsed">
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /><path :d="collapsed ? 'm13 10 2 2-2 2' : 'm15 10-2 2 2 2'" /></svg>
-      </button>
     </aside>
+    <button type="button" class="dash-collapse" aria-controls="dash-navigation" :aria-expanded="!collapsed" :aria-label="collapsed ? copy().expand : copy().collapse" :title="collapsed ? copy().expand : copy().collapse" @click="toggleCollapsed">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path :d="collapsed ? 'm10 6 6 6-6 6' : 'm14 6-6 6 6 6'" /></svg>
+    </button>
     <main id="dashboard" class="dash-main">
       <header class="dash-topbar">
         <QuickJump :pages="navigationGroups.flat()" />

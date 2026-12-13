@@ -393,7 +393,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 .svc-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .svc-axis { display: flex; justify-content: space-between; color: var(--color-muted); font-size: var(--text-xs); }
 .svc-empty { padding: 20px 0; }
-.svc-window { margin: 0; padding: 8px 12px; border: 1px solid var(--color-line); border-left: 3px solid var(--color-focus); border-radius: var(--radius-md); background: var(--color-card); color: var(--color-heading); font-size: var(--text-sm); }
+.svc-window { margin: 0; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); color: var(--color-heading); font-size: var(--text-sm); }
 .svc-window .dash-link { margin-left: 6px; }
 .svc-recent { display: grid; gap: 12px; }
 .svc-incident { color: var(--color-heading); text-decoration: none; }

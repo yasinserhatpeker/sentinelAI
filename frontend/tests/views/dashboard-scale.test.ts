@@ -156,3 +156,11 @@ describe("saved views (spec dashboard-saved-views-and-ownership)", () => {
     expect(workspace).toMatch(/function clearFilters\(\) \{\n\s*filters\.value = \{ \.\.\.NO_FILTERS \};/);
   });
 });
+
+describe("no coloured edge stripes", () => {
+  it("keeps cards and notes free of thick coloured left borders", () => {
+    const sources = [...files.map((file) => [short(file), style(file)] as const), ["styles/dashboard.css", read(join(SRC, "styles/dashboard.css"))] as const];
+    const leftovers = sources.flatMap(([name, css]) => [...css.matchAll(/border-left(?:-width)?:\s*[2-9]px[^;]*/g)].map((match) => `${name}: ${match[0]}`));
+    expect(leftovers).toEqual([]);
+  });
+});

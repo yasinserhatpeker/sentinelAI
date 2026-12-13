@@ -292,13 +292,13 @@ class MessageTests(TestCase):
     def test_fixed_fields_and_a_link(self):
         slack = slack_body(self.summary(), "incident.opened", "tr")
         self.assertEqual(slack["text"], "checkout-api servisinde yeni olay")
-        self.assertEqual(slack["blocks"][2]["elements"][0]["url"], "https://sentinel.example/olaylar/abc")
+        self.assertEqual(slack["blocks"][2]["elements"][0]["url"], "https://sentinel.example/olaylar/abc?kaynak=bildirim")
         self.assertTrue(all(field["type"] == "plain_text" for field in slack["blocks"][1]["fields"]))
         teams = teams_body(self.summary(), "incident.resolved", "en")
         card = teams["attachments"][0]["content"]
         self.assertEqual(card["body"][0]["text"], "Incident on checkout-api resolved")
         self.assertEqual([fact["title"] for fact in card["body"][1]["facts"]], ["Project", "Severity", "Affected services", "Started", "Resolved"])
-        self.assertEqual(card["actions"][0]["url"], "https://sentinel.example/olaylar/abc")
+        self.assertEqual(card["actions"][0]["url"], "https://sentinel.example/olaylar/abc?kaynak=bildirim")
 
     def test_long_service_lists_are_capped(self):
         body = slack_body(self.summary([f"svc-{index:02d}" for index in range(14)]), "incident.opened", "en")

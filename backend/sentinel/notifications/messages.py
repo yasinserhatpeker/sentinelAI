@@ -58,7 +58,8 @@ def _time(value: datetime | None) -> str:
 
 
 def incident_link(incident_id: str) -> str:
-    return f"{settings.PUBLIC_URL}/olaylar/{incident_id}"
+    # The fixed `kaynak=bildirim` lets the page focus the take action (spec dashboard-at-a-glance).
+    return f"{settings.PUBLIC_URL}/olaylar/{incident_id}?kaynak=bildirim"
 
 
 def _facts(summary: IncidentSummary, event: str, text: dict) -> list[tuple[str, str]]:

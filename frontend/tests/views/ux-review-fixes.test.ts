@@ -8,11 +8,12 @@ describe("user review fixes", () => {
     expect(read("components/dashboard/IncidentWorkspace.vue")).toContain(".incident-panel:not([open]) { display: none; }");
   });
 
-  it("ends page fades on timers, so hidden tabs never keep old pages on screen", () => {
+  it("changes screens at once, with no page fade; only sign-in and sign-out keep a short curtain", () => {
     for (const file of ["App.vue", "views/DashboardLayout.vue"]) {
-      expect(read(file)).toContain('<Transition name="page" v-bind="pageFade">');
+      expect(read(file)).not.toMatch(/<Transition name="page"|pageFade/);
     }
-    expect(read("composables/page-motion.ts")).toContain("css: false");
+    expect(read("App.vue")).toContain("<AuthTransition />");
+    expect(read("styles/base.css")).not.toMatch(/\.page-(enter|leave)/);
   });
 
   it("greets by name, never by the sign-in e-mail", () => {

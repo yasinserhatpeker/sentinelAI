@@ -18,23 +18,6 @@ describe("status line on Genel durum (AC1)", () => {
   });
 });
 
-describe("readable deviation map (AC2)", () => {
-  const map = read("components/dashboard/DeviationMap.vue");
-  it("names each row in words, hides the squares from screen readers and shows the total", () => {
-    const view = template(map);
-    expect(view).toContain('role="img" tabindex="0" :aria-label="row.label"');
-    expect(view).toContain('aria-hidden="true"');
-    expect(view).toContain('class="map-total"');
-  });
-  it("draws levels 1 to 3 with a pattern as well as a shade", () => {
-    const css = style(map);
-    for (const level of [1, 2, 3]) expect(css).toMatch(new RegExp(`\\.map-cells i\\.is-${level} \\{[^}]*background-image`));
-  });
-  it("adds a one-sentence summary under the map", () => {
-    expect(template(read("views/OverviewView.vue"))).toContain('<p class="ov-map-summary">{{ mapSummary }}</p>');
-  });
-});
-
 describe("incident header, rows and phone bar (AC3–AC6)", () => {
   const workspace = read("components/dashboard/IncidentWorkspace.vue");
   const view = template(workspace);

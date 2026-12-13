@@ -3,11 +3,11 @@ import type { AuthTransition } from "../stores/session";
 
 /**
  * Sign-in and sign-out are the user's own action: their screen shows at once and stays
- * for a deliberate two seconds, so the change of page never feels abrupt. A restore on
+ * just under a second, long enough to read without holding the user up. A restore on
  * reload waits briefly, so a fast restore never flashes, and stays only long enough to read.
  */
 export const RESTORE_DELAY_MS = 150;
-export const AUTH_MIN_VISIBLE_MS = 2000;
+export const AUTH_MIN_VISIBLE_MS = 900;
 export const RESTORE_MIN_VISIBLE_MS = 600;
 
 export function minVisible(step: Exclude<AuthTransition, null>): number {

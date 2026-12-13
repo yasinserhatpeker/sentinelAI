@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import BrandMark from "../components/shared/BrandMark.vue";
-import { pageFade } from "../composables/page-motion";
 import { applyDashboardTheme, usePublicPreferences } from "../composables/public-preferences";
 import DetectionNotice from "../components/dashboard/DetectionNotice.vue";
 import SentinelTour from "../components/dashboard/SentinelTour.vue";
@@ -16,6 +15,7 @@ import { usePeopleStore } from "../stores/people";
 import { useShortcuts } from "../composables/shortcuts";
 import NavIcon from "../components/dashboard/NavIcon.vue";
 import ProjectMenu from "../components/dashboard/ProjectMenu.vue";
+import NotificationBell from "../components/dashboard/NotificationBell.vue";
 import { useNotificationsStore } from "../stores/notifications";
 import { useOverviewStore } from "../stores/overview";
 import { useServiceMapStore } from "../stores/service-map";
@@ -32,8 +32,8 @@ import { unreadBadge } from "../notifications/labels";
 import { UPGRADE_PATH } from "../workspace/plan";
 
 const copy = defineCopy({
-  tr: { step: (value: number) => `Adım ${value} / 3`, brand: "SentinelAI, genel duruma git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü", savedViews: "Kayıtlı görünümler", unread: (count: number) => `${count} okunmamış`, upgrade: "Premium'a yükseltin" },
-  en: { step: (value: number) => `Step ${value} of 3`, brand: "SentinelAI, go to overview", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu", savedViews: "Saved views", unread: (count: number) => `${count} unread`, upgrade: "Upgrade to Premium" },
+  tr: { collapse: "Menüyü daralt", expand: "Menüyü genişlet", step: (value: number) => `Adım ${value} / 3`, brand: "SentinelAI, genel duruma git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü", savedViews: "Kayıtlı görünümler", unread: (count: number) => `${count} okunmamış`, upgrade: "Premium'a yükseltin" },
+  en: { collapse: "Collapse menu", expand: "Expand menu", step: (value: number) => `Step ${value} of 3`, brand: "SentinelAI, go to overview", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu", savedViews: "Saved views", unread: (count: number) => `${count} unread`, upgrade: "Upgrade to Premium" },
 });
 
 const route = useRoute();
@@ -46,6 +46,13 @@ const tour = useTourStore();
 const workspace = useWorkspaceStore();
 const notifications = useNotificationsStore();
 const navOpen = ref(false);
+// Wide screens can fold the side menu to its icons; the choice stays in this browser.
+const COLLAPSE_KEY = "sentinel-sidebar-collapsed";
+const collapsed = ref((() => { try { return window.localStorage.getItem(COLLAPSE_KEY) === "1"; } catch { return false; } })());
+function toggleCollapsed() {
+  collapsed.value = !collapsed.value;
+  try { window.localStorage.setItem(COLLAPSE_KEY, collapsed.value ? "1" : "0"); } catch { /* The menu simply opens wide next time. */ }
+}
 const { theme } = usePublicPreferences();
 watch(theme, (value) => applyDashboardTheme(document.documentElement, value, true), { immediate: true });
 
@@ -125,7 +132,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="dash-shell">
+  <div class="dash-shell" :class="{ 'dash-shell--collapsed': collapsed }">
     <aside class="dash-sidebar" :class="{ 'dash-sidebar--closed': !navOpen }">
       <RouterLink class="dash-brand" to="/genel-durum" :aria-label="copy().brand">
         <BrandMark :size="24" />
@@ -135,13 +142,13 @@ onBeforeUnmount(() => {
       <ProjectMenu />
       <nav id="dash-navigation" class="dash-nav" :aria-label="copy().mainMenu">
         <div v-for="(group, index) in navigationGroups" :key="index" class="dash-nav-group">
-          <RouterLink v-for="item in group" :key="item.nav" :to="item.to" :data-tour="`nav-${item.nav}`" :aria-current="route.meta.nav === item.nav ? 'page' : undefined">
+          <RouterLink v-for="item in group" :key="item.nav" :to="item.to" :data-tour="`nav-${item.nav}`" :title="collapsed ? navLabels()[item.nav] : undefined" :aria-current="route.meta.nav === item.nav ? 'page' : undefined">
             <NavIcon :name="item.nav" />
-            {{ navLabels()[item.nav] }}
+            <span class="dash-nav-label">{{ navLabels()[item.nav] }}</span>
             <span v-if="item.nav === 'setup' && setupFirst" class="dash-nav-step"><span aria-hidden="true">{{ setupProgress.step }}/3</span><span class="sr-only">{{ copy().step(setupProgress.step) }}</span></span>
             <span v-if="item.nav === 'notifications' && notifications.unread" class="dash-nav-badge"><span aria-hidden="true">{{ unreadBadge(notifications.unread) }}</span><span class="sr-only">{{ copy().unread(notifications.unread) }}</span></span>
           </RouterLink>
-          <template v-if="group.some((item) => item.nav === 'incidents') && people.views.length">
+          <template v-if="!collapsed && group.some((item) => item.nav === 'incidents') && people.views.length">
             <ul class="dash-nav-views" :aria-label="copy().savedViews">
               <li v-for="view in people.views" :key="view.id">
                 <RouterLink class="dash-nav-sub" :to="{ name: 'incidents', query: { gorunum: view.id } }" :aria-current="route.query.gorunum === view.id ? 'page' : undefined">{{ view.name }}</RouterLink>
@@ -151,15 +158,19 @@ onBeforeUnmount(() => {
         </div>
       </nav>
       <div v-if="workspace.canUpgrade" class="dash-sidebar-foot">
-        <RouterLink :to="UPGRADE_PATH" class="dash-btn dash-btn--secondary dash-btn--sm"><NavIcon name="upgrade" />{{ copy().upgrade }}</RouterLink>
+        <RouterLink :to="UPGRADE_PATH" class="dash-btn dash-btn--secondary dash-btn--sm" :title="collapsed ? copy().upgrade : undefined"><NavIcon name="upgrade" /><span class="dash-nav-label">{{ copy().upgrade }}</span></RouterLink>
       </div>
     </aside>
+    <button type="button" class="dash-collapse" aria-controls="dash-navigation" :aria-expanded="!collapsed" :aria-label="collapsed ? copy().expand : copy().collapse" :title="collapsed ? copy().expand : copy().collapse" @click="toggleCollapsed">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path :d="collapsed ? 'm10 6 6 6-6 6' : 'm14 6-6 6 6 6'" /></svg>
+    </button>
     <main id="dashboard" class="dash-main">
       <header class="dash-topbar">
         <QuickJump :pages="navigationGroups.flat()" />
         <div class="dash-topbar-tools">
           <LanguageSwitch />
           <ThemeToggle />
+          <NotificationBell />
           <RouterLink v-if="canSeeSettings" class="dash-icon-btn" to="/ayarlar" :aria-label="settingsLabel" :title="settingsLabel"><NavIcon name="settings" /></RouterLink>
           <span class="dash-topbar-sep" aria-hidden="true"></span>
           <AccountMenu :can-see-settings="canSeeSettings" @shortcuts="helpOpen = true" />
@@ -178,11 +189,9 @@ onBeforeUnmount(() => {
       </header>
       <div class="dash-content page-stage">
         <RouterView v-if="workspace.ready" v-slot="{ Component }">
-          <Transition name="page" v-bind="pageFade">
-            <div :key="String(route.meta.nav ?? route.path)" class="page dash-page">
-              <component :is="Component" />
-            </div>
-          </Transition>
+          <div :key="String(route.meta.nav ?? route.path)" class="page dash-page">
+            <component :is="Component" />
+          </div>
         </RouterView>
       </div>
       </div>

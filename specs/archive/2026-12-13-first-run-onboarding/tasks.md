@@ -3,9 +3,9 @@ slug: first-run-onboarding
 title: First-run onboarding — setup first for an empty project, a guided connection and a page-by-page tour in Turkish and English
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 created: 2026-12-13 15:30
-updated: 2026-12-13 18:20
+updated: 2026-12-13 12:35
 ---
 
 # Tasks — First-run onboarding
@@ -30,7 +30,7 @@ updated: 2026-12-13 18:20
 - [x] Start rules and replay from the account menu and Başlarken (AC6, AC7).
 - [x] `UserProfile.tour_seen_at`, profile serializer and view, idempotent `tour_seen` + tests (AC7). No migration file.
 - [x] TR/EN copy in `onboarding/tour.ts` and `onboarding/setup-guide.ts`, parity and copy-guard tests (AC8).
-- [~] Manual checks (AC9, AC11). Done on the local stack, `first-run-onboarding` frontend on 5181, API rebuilt from this branch (2026-12-13):
+- [x] Manual checks (AC9, AC11). Done on the local stack, `first-run-onboarding` frontend on 5181, API rebuilt from this branch (2026-12-13):
   - 1440 px: all 12 tour steps open their page and outline their part. Placements below, above, right, left and corner. "Sürümler" is centred because the demo's releases are older than the 1 h range.
   - 800 and 375 px: bottom sheet, no sideways scroll. The part scrolls under the top bar after the scroll fix. On a phone the incident list does not open an incident, so "Bir olayın üç bölümü" is centred.
   - Empty project ("deneme"): the project switch lands on /kurulum, Kurulum leads the menu with 1/3, the demo card shows and no tour starts. "Demo projeyi aç" switches to the demo and starts the tour at 1 / 12.
@@ -40,7 +40,8 @@ updated: 2026-12-13 18:20
     - Choosing "Uygulamam zaten OpenTelemetry kullanıyor" showed only that path. Copying started the check. One OTLP metric connected the service and the success panel showed "kurulum-test-api bağlandı.".
     - Afterwards Kurulum left the top of the menu. "Paneli tanıyın" opened the tour at 1 / 11, with no experiments step outside the demo.
     - Fixes from this run: watching starts even when the clipboard is blocked, a new key closes a reopened key step, and the connection settings stay open while the check waits.
-  - Not checked: dark theme and English in the browser, because both are saved on the profile. Copy parity and guards are tested.
+  - Dark theme and English, with the user's go-ahead (switched back to light and Turkish afterwards): the tour ran all 12 steps and the closing card on the right pages at 1440 px with no sideways scroll, and the setup page read correctly.
+  - 1024 px: the tour's 12 steps and closing card stay inside the window with no sideways scroll, and the setup page has no sideways scroll.
 
 ## Phase 2 — Verification record
 
@@ -48,7 +49,7 @@ updated: 2026-12-13 18:20
 |---|---|---|
 | AC1–AC8, AC12–AC15 | `auto:test` | `npx vitest run` 59 files / 278 tests passed; backend `manage.py test sentinel` 467 tests OK (2026-12-13) |
 | AC10 | `auto:check` | `npx vue-tsc --noEmit` exit 0 (2026-12-13) |
-| AC2–AC5, AC7, AC9, AC11–AC15 | `manual:ui` | partial, see the manual checks task |
+| AC2–AC5, AC7, AC9, AC11–AC15 | `manual:ui` | passed on the local stack, light and dark, Turkish and English (2026-12-13), see the manual checks task |
 
 - [x] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: first-run-onboarding`.
+- [x] Confirm the commit trailer uses `Spec: first-run-onboarding` (6198665, d257148; merged in PR #101).

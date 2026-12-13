@@ -14,7 +14,7 @@ export const useSessionStore = defineStore("session", () => {
   const token = ref("");
   const username = ref("");
   const role = ref<AuthSession["user"]["role"] | "">("");
-  /** Which auth step the full-screen transition shows; null when none is running. */
+  /** Which auth step is running; null when none is. */
   const transition = ref<AuthTransition>(null);
   let restoring: Promise<boolean> | null = null;
 

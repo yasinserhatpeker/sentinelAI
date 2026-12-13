@@ -8,10 +8,11 @@ describe("user review fixes", () => {
     expect(read("components/dashboard/IncidentWorkspace.vue")).toContain(".incident-panel:not([open]) { display: none; }");
   });
 
-  it("changes screens at once, with no page fade or sign-in curtain", () => {
+  it("changes screens at once, with no page fade; only sign-in and sign-out keep a short curtain", () => {
     for (const file of ["App.vue", "views/DashboardLayout.vue"]) {
-      expect(read(file)).not.toMatch(/<Transition name="page"|pageFade|AuthTransition/);
+      expect(read(file)).not.toMatch(/<Transition name="page"|pageFade/);
     }
+    expect(read("App.vue")).toContain("<AuthTransition />");
     expect(read("styles/base.css")).not.toMatch(/\.page-(enter|leave)/);
   });
 

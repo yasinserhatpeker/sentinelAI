@@ -11,6 +11,7 @@ from .views.notifications import (
     InboxView,
     PreferenceView,
 )
+from .views.service_insights import ServiceChecksView, ServiceReleasesView
 from .views.people import IncidentOwnerCandidatesView, IncidentOwnerView, ProfileView, SavedViewDetailView, SavedViewListView
 from .views.members import InvitationAcceptView, InvitationRevokeView, MemberDetailView, MemberListCreateView
 from .views.workspaces import (
@@ -85,6 +86,8 @@ urlpatterns = [
     path("telemetry/v1/quality/", TelemetryQualityView.as_view(), name="telemetry-quality-v1"),
     path("telemetry/v1/overview/", SystemOverviewView.as_view(), name="system-overview-v1"),
     path("telemetry/v1/series/", TelemetrySeriesView.as_view(), name="telemetry-series-v1"),
+    path("telemetry/v1/releases/", ServiceReleasesView.as_view(), name="service-releases-v1"),
+    path("telemetry/v1/checks/", ServiceChecksView.as_view(), name="service-checks-v1"),
     path("telemetry/v1/aggregates/", TelemetryAggregateListView.as_view(), name="telemetry-aggregate-list-v1"),
     path("anomalies/v1/", AnomalyListView.as_view(), name="anomaly-list-v1"),
     path("anomalies/v1/<uuid:anomaly_id>/", AnomalyDetailView.as_view(), name="anomaly-detail-v1"),

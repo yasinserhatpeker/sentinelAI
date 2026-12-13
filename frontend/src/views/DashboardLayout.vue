@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import BrandMark from "../components/shared/BrandMark.vue";
-import { pageFade } from "../composables/page-motion";
 import { applyDashboardTheme, usePublicPreferences } from "../composables/public-preferences";
 import DetectionNotice from "../components/dashboard/DetectionNotice.vue";
 import SentinelTour from "../components/dashboard/SentinelTour.vue";
@@ -190,11 +189,9 @@ onBeforeUnmount(() => {
       </header>
       <div class="dash-content page-stage">
         <RouterView v-if="workspace.ready" v-slot="{ Component }">
-          <Transition name="page" v-bind="pageFade">
-            <div :key="String(route.meta.nav ?? route.path)" class="page dash-page">
-              <component :is="Component" />
-            </div>
-          </Transition>
+          <div :key="String(route.meta.nav ?? route.path)" class="page dash-page">
+            <component :is="Component" />
+          </div>
         </RouterView>
       </div>
       </div>

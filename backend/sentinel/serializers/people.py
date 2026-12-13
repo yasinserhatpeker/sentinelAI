@@ -51,6 +51,7 @@ class ProfileSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=150, required=False, allow_blank=False, trim_whitespace=True)
     language = serializers.ChoiceField(choices=UserProfile.Language.values, required=False)
     theme = serializers.ChoiceField(choices=UserProfile.Theme.values, required=False)
+    tour_seen = serializers.BooleanField(required=False)
 
     def validate(self, attrs):
         unknown = set(self.initial_data) - set(self.fields)
@@ -58,4 +59,6 @@ class ProfileSerializer(serializers.Serializer):
             raise serializers.ValidationError("profile_key_unknown")
         if not attrs:
             raise serializers.ValidationError("profile_empty")
+        if attrs.get("tour_seen") is False:
+            raise serializers.ValidationError("profile_tour_seen_true_only")
         return attrs

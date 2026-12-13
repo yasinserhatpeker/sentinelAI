@@ -150,7 +150,7 @@ Every field of every SentinelAI table, with what it holds. Fields named `workspa
 `id`, `workspace`, `user`, `name`, `filter`, `created_at`, `updated_at`. A person's named Olaylar filter; deleted with the user or when they leave the workspace.
 
 ### sentinel_userprofile
-`id`, `user`, `language`, `theme`, `updated_at`. Dashboard language and theme for one person; deleted with the user.
+`id`, `user`, `language`, `theme`, `tour_seen_at`, `updated_at`. Dashboard language and theme for one person, and when they first finished or closed the dashboard tour; deleted with the user.
 
 ### sentinel_groundtruthwindow
 `id`, `workspace`, `experiment`, `environment`, `service`, `window_start`, `label`, `fault_severity`, `materialized_at`. Demo only.

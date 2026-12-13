@@ -53,7 +53,13 @@ export const usePeopleStore = defineStore("people", () => {
     try { candidates.value = (await session.withFreshAccess(getOwnerCandidates)).results; } catch { candidates.value = []; }
   }
 
+  /** Records once, on the person, that the tour was finished or closed. */
+  async function markTourSeen() {
+    if (!profile.value || profile.value.tour_seen_at) return;
+    const saved = await session.withFreshAccess((token) => saveProfile(token, { tour_seen: true })).catch(() => null);
+    if (saved) profile.value = saved;
+  }
   function reset() { profile.value = null; views.value = []; candidates.value = []; }
 
-  return { profile, views, candidates, loadProfile, saveProfileChange, loadViews, saveView, removeView, loadCandidates, reset };
+  return { profile, views, candidates, loadProfile, saveProfileChange, markTourSeen, loadViews, saveView, removeView, loadCandidates, reset };
 });

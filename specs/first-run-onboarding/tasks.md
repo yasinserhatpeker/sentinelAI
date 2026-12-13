@@ -1,0 +1,50 @@
+---
+slug: first-run-onboarding
+title: First-run onboarding — setup first for an empty project, a guided connection and a page-by-page tour in Turkish and English
+author: Yasin Serhat Peker
+area: frontend
+status: active
+created: 2026-12-13 15:30
+updated: 2026-12-13 18:20
+---
+
+# Tasks — First-run onboarding
+
+## Phase 0 — Probe and gates
+
+- [x] Read the existing tour, setup page, router landing, workspace and profile model.
+- [x] Resolve open questions 1–5 and confirm the pending blocking decisions (approved 2026-12-13 with the proposed answers).
+- [x] Record verification baselines on the branch base before the first change (2026-12-13, fix/ux-review-findings @ 8298af9): `npx vitest run` 58 files / 269 tests passed; `npx vue-tsc --noEmit` exit 0; backend 462 tests OK.
+
+## Phase 1 — Implement
+
+- [x] `needsSetup` helper and landing rule in `router/access.ts`, `/app`, login landing and project switch + tests (AC1).
+- [x] Menu order and progress mark in `DashboardLayout` + tests (AC2).
+- [x] Guided setup mode: progress bar, folded steps, "Diğer ayarlar" (AC3).
+- [x] Success panel with "Paneli tanıyın" and "Genel duruma git" (AC4).
+- [x] "Önce örnek veriyle gezin" card that switches to the demo project and starts the tour (AC12).
+- [x] Situation choice for the connection step, showing only the chosen path (AC13).
+- [x] `POST /api/otlp/v1/ping` (key auth, stores nothing, throttled) + tests; test send block that polls the key's `last_used_at` (AC14).
+- [x] No-data check list at 3 minutes and at the 10-minute timeout (AC15).
+- [x] Tour steps on page parts with `data-tour` targets, page navigation, wait-and-fallback, bottom sheet below 820 px (AC5, AC9).
+- [x] Start rules and replay from the account menu and Başlarken (AC6, AC7).
+- [x] `UserProfile.tour_seen_at`, profile serializer and view, idempotent `tour_seen` + tests (AC7). No migration file.
+- [x] TR/EN copy in `onboarding/tour.ts` and `onboarding/setup-guide.ts`, parity and copy-guard tests (AC8).
+- [~] Manual checks (AC9, AC11). Done on the local stack, `first-run-onboarding` frontend on 5181, API rebuilt from this branch (2026-12-13):
+  - 1440 px: all 12 tour steps open their page and outline their part. Placements below, above, right, left and corner. "Sürümler" is centred because the demo's releases are older than the 1 h range.
+  - 800 and 375 px: bottom sheet, no sideways scroll. The part scrolls under the top bar after the scroll fix. On a phone the incident list does not open an incident, so "Bir olayın üç bölümü" is centred.
+  - Empty project ("deneme"): the project switch lands on /kurulum, Kurulum leads the menu with 1/3, the demo card shows and no tour starts. "Demo projeyi aç" switches to the demo and starts the tour at 1 / 12.
+  - Demo first visit: the tour starts by itself. Finishing it wrote `tour_seen_at` (PATCH 200, checked in the database).
+  - Not checked in the browser: steps 2–3 of the guided setup, the test send and the success panel. They need a new ingestion key, which was not created without the user's go-ahead. They are covered by unit and API tests.
+  - Not checked: dark theme and English in the browser, because both are saved on the profile. Copy parity and guards are tested.
+
+## Phase 2 — Verification record
+
+| Criterion | Tag | Evidence |
+|---|---|---|
+| AC1–AC8, AC12–AC15 | `auto:test` | `npx vitest run` 59 files / 278 tests passed; backend `manage.py test sentinel` 467 tests OK (2026-12-13) |
+| AC10 | `auto:check` | `npx vue-tsc --noEmit` exit 0 (2026-12-13) |
+| AC2–AC5, AC7, AC9, AC11–AC15 | `manual:ui` | partial, see the manual checks task |
+
+- [x] Record every automatic command result.
+- [ ] Confirm the commit trailer uses `Spec: first-run-onboarding`.

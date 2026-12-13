@@ -22,17 +22,18 @@ import { useServiceMapStore } from "../stores/service-map";
 import { useScopeStore } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
 import { useTourStore } from "../stores/tour";
+import { useSetupProgressStore } from "../stores/setup-progress";
+import { needsSetup } from "../onboarding/first-run";
 import { pageHead, setPageHead } from "../stores/page-head";
 import { useWorkspaceStore } from "../stores/workspace";
 import { defineCopy } from "../i18n";
 import { navLabels, type NavKey } from "../i18n/nav";
-import { dashboardHome } from "../router/access";
 import { unreadBadge } from "../notifications/labels";
 import { UPGRADE_PATH } from "../workspace/plan";
 
 const copy = defineCopy({
-  tr: { brand: "SentinelAI, genel duruma git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü", savedViews: "Kayıtlı görünümler", unread: (count: number) => `${count} okunmamış`, upgrade: "Premium'a yükseltin" },
-  en: { brand: "SentinelAI, go to overview", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu", savedViews: "Saved views", unread: (count: number) => `${count} unread`, upgrade: "Upgrade to Premium" },
+  tr: { step: (value: number) => `Adım ${value} / 3`, brand: "SentinelAI, genel duruma git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü", savedViews: "Kayıtlı görünümler", unread: (count: number) => `${count} okunmamış`, upgrade: "Premium'a yükseltin" },
+  en: { step: (value: number) => `Step ${value} of 3`, brand: "SentinelAI, go to overview", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu", savedViews: "Saved views", unread: (count: number) => `${count} unread`, upgrade: "Upgrade to Premium" },
 });
 
 const route = useRoute();
@@ -65,8 +66,11 @@ const allNavigationGroups: Array<Array<{ nav: NavKey; to: string }>> = [
   ],
   [{ nav: "home", to: "/ana-sayfa" }],
 ];
+// An empty project leads with setup until its first service connects (spec first-run-onboarding).
+const setupFirst = computed(() => needsSetup(workspace.current));
+const setupProgress = useSetupProgressStore();
 // Fault experiments run only against the demo stack.
-const navigationGroups = computed(() => allNavigationGroups.map((group) => group.filter((item) => {
+const navigationGroups = computed(() => (setupFirst.value ? [[{ nav: "setup" as NavKey, to: "/kurulum" }], ...allNavigationGroups.map((group) => group.filter((item) => item.nav !== "setup"))] : allNavigationGroups).map((group) => group.filter((item) => {
   if (item.nav === "experiments") return workspace.current?.is_demo ?? true;
   if (item.nav === "team") return workspace.can("member.manage") && !workspace.current?.is_demo;
   if (item.nav === "history") return workspace.can("audit.read");
@@ -108,9 +112,8 @@ onMounted(() => {
     void people.loadViews();
   });
   // Language and theme follow the person to any browser (spec dashboard-saved-views-and-ownership).
-  void people.loadProfile();
-  // First visit in this browser starts the tour.
-  tour.startIfFirstVisit();
+  // The tour may start once both are known: it needs the project's data and the person's "seen".
+  void Promise.all([workspace.load(), people.loadProfile()]).then(() => { tour.maybeStart(String(route.name ?? "")); });
 });
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", handleKeydown);
@@ -124,7 +127,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="dash-shell">
     <aside class="dash-sidebar" :class="{ 'dash-sidebar--closed': !navOpen }">
-      <RouterLink class="dash-brand" :to="dashboardHome" :aria-label="copy().brand">
+      <RouterLink class="dash-brand" to="/genel-durum" :aria-label="copy().brand">
         <BrandMark :size="24" />
         <span class="wordmark">SentinelAI</span>
       </RouterLink>
@@ -132,9 +135,10 @@ onBeforeUnmount(() => {
       <ProjectMenu />
       <nav id="dash-navigation" class="dash-nav" :aria-label="copy().mainMenu">
         <div v-for="(group, index) in navigationGroups" :key="index" class="dash-nav-group">
-          <RouterLink v-for="item in group" :key="item.nav" :to="item.to" :data-tour="item.nav" :aria-current="route.meta.nav === item.nav ? 'page' : undefined">
+          <RouterLink v-for="item in group" :key="item.nav" :to="item.to" :data-tour="`nav-${item.nav}`" :aria-current="route.meta.nav === item.nav ? 'page' : undefined">
             <NavIcon :name="item.nav" />
             {{ navLabels()[item.nav] }}
+            <span v-if="item.nav === 'setup' && setupFirst" class="dash-nav-step"><span aria-hidden="true">{{ setupProgress.step }}/3</span><span class="sr-only">{{ copy().step(setupProgress.step) }}</span></span>
             <span v-if="item.nav === 'notifications' && notifications.unread" class="dash-nav-badge"><span aria-hidden="true">{{ unreadBadge(notifications.unread) }}</span><span class="sr-only">{{ copy().unread(notifications.unread) }}</span></span>
           </RouterLink>
           <template v-if="group.some((item) => item.nav === 'incidents') && people.views.length">

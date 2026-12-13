@@ -1,7 +1,9 @@
 import type { Pinia } from "pinia";
 import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
 
+import { landingPath } from "../onboarding/first-run";
 import { useSessionStore } from "../stores/session";
+import { useWorkspaceStore } from "../stores/workspace";
 import { anomaliesRedirect, dashboardHome, invitationRedirect, resolveAccess } from "./access";
 
 declare module "vue-router" {
@@ -22,8 +24,8 @@ const routes: RouteRecordRaw[] = [
   { path: "/app", redirect: dashboardHome },
   {
     path: "/panel",
+    name: "panel",
     component: () => import("../views/DashboardLayout.vue"),
-    redirect: dashboardHome,
     meta: { requiresAuth: true },
     children: [
       { path: "/ana-sayfa", name: "home", component: () => import("../views/HomeView.vue"), meta: { title: "Ana sayfa", nav: "home" } },
@@ -68,7 +70,12 @@ export function createAppRouter(pinia: Pinia) {
     const session = useSessionStore(pinia);
     if (requiresAuth) session.beginRestore();
     const authenticated = await session.restore();
-    return resolveAccess({ fullPath: to.fullPath, requiresAuth, redirectIfAuthenticated, next: to.query.next }, authenticated);
+    const decision = resolveAccess({ fullPath: to.fullPath, requiresAuth, redirectIfAuthenticated, next: to.query.next }, authenticated);
+    if (decision !== true || to.name !== "panel") return decision;
+    // The bare dashboard address: an empty project opens on setup, any other on the overview.
+    const workspace = useWorkspaceStore(pinia);
+    await workspace.load();
+    return { path: landingPath(workspace.current), replace: true };
   });
   // The auth transition screen stays up until the page it was waiting for is shown.
   router.afterEach((to) => {

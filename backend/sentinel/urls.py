@@ -42,7 +42,7 @@ from .views import (
     TelemetryAggregateListView,
     TelemetrySeriesView,
     TelemetryIngestView,
-    TechnicalEvidenceIngestView, OtlpTracesView, OtlpMetricsView, DeploymentIngestView,
+    TechnicalEvidenceIngestView, OtlpTracesView, OtlpMetricsView, DeploymentIngestView, IngestPingView,
     TraceDetailView,
     TelemetryServiceListView,
     TelemetryQualityView,
@@ -83,6 +83,7 @@ urlpatterns = [
     # OTLP/HTTP paths have no trailing slash; the Collector appends /v1/traces and /v1/metrics.
     path("otlp/v1/traces", OtlpTracesView.as_view(), name="otlp-traces-v1"),
     path("otlp/v1/metrics", OtlpMetricsView.as_view(), name="otlp-metrics-v1"),
+    path("otlp/v1/ping", IngestPingView.as_view(), name="otlp-ping-v1"),
     path("traces/v1/<str:trace_id>/", TraceDetailView.as_view(), name="trace-detail-v1"),
     path("telemetry/v1/services/", TelemetryServiceListView.as_view(), name="telemetry-service-list-v1"),
     path("telemetry/v1/quality/", TelemetryQualityView.as_view(), name="telemetry-quality-v1"),

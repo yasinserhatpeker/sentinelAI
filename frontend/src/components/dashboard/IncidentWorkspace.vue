@@ -4,6 +4,8 @@ import { defineCopy, intlLocale } from "../../i18n";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { incidentStory } from "../../incidents/incident-story";
+import { clockText, incidentClock, relativeWhen, rowDuration } from "../../incidents/duration";
+import { useMinuteClock } from "../../composables/minute-clock";
 import { incidentStatusTone, severityTone } from "../../incidents/status-tone";
 import StatusPill from "./StatusPill.vue";
 import { incidentReleases, releaseSentence, timelineEntries } from "../../incidents/incident-timeline";
@@ -29,7 +31,7 @@ import SpreadDiagram from "./SpreadDiagram.vue";
 import StepReveal from "./StepReveal.vue";
 import { useOverviewStore } from "../../stores/overview";
 
-const props = defineProps<{ incidents: IncidentSummary[]; selected: IncidentDetail | null; busy: boolean; detailLoading?: boolean; missing?: string; statusHeld: boolean; analysisWaitLong: boolean; canChangeStatus?: boolean; traceDetail: TraceDetailResponse | null; traceLoading: boolean; traceError: string }>();
+const props = defineProps<{ incidents: IncidentSummary[]; selected: IncidentDetail | null; busy: boolean; detailLoading?: boolean; missing?: string; statusHeld: boolean; analysisWaitLong: boolean; canChangeStatus?: boolean; traceDetail: TraceDetailResponse | null; traceLoading: boolean; traceError: string ; fromNotification?: boolean}>();
 const emit = defineEmits<{
   inspect: [id: string];
   changeStatus: [status: "investigating" | "resolved"];
@@ -39,6 +41,7 @@ const emit = defineEmits<{
   bulkStatus: [ids: string[], status: "investigating" | "resolved"];
   setOwner: [owner: "me" | number | null];
   close: [];
+  notificationHandled: [];
 }>();
 
 const overview = useOverviewStore();
@@ -184,13 +187,40 @@ const when = (value: string) => {
   const today = new Date();
   return date.toDateString() === today.toDateString() ? copy().today(clock(value)) : date.toLocaleString(intlLocale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 };
+// Start time, then how long it has lasted and when it last deviated (spec dashboard-at-a-glance, item 3).
+const now = useMinuteClock();
 const timeline = computed(() => {
   const incident = props.selected;
   if (!incident) return "";
-  const end = incident.resolved_at ?? (incident.status === "resolved" ? incident.last_seen_at : new Date().toISOString());
-  const minutes = Math.max(1, Math.round((Date.parse(end) - Date.parse(incident.started_at)) / 60_000));
-  return copy().span(clock(incident.started_at), minutes, incident.status === "resolved");
+  return `${copy().started(clock(incident.started_at))} · ${clockText(incidentClock(incident, now.value))}`;
 });
+const rowWhen = (incident: IncidentSummary) => relativeWhen(incident.started_at, now.value);
+const rowLength = (incident: IncidentSummary) => rowDuration(incidentClock(incident, now.value));
+
+// Section links in the steady head (item 13). "Kayıt" opens its details first.
+const record = ref<HTMLDetailsElement | null>(null);
+const stillMotion = () => typeof document !== "undefined" && (document.documentElement.classList.contains("dash-still") || Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
+function jump(id: string) {
+  if (id === "incident-record-title" && record.value) record.value.open = true;
+  const target = document.getElementById(id);
+  if (!target) return;
+  target.scrollIntoView({ behavior: stillMotion() ? "auto" : "smooth", block: "start" });
+  target.focus({ preventScroll: true });
+}
+
+// Arriving from a Slack, Teams or inbox link (item 20): focus the action that takes the incident.
+const takeButton = ref<HTMLButtonElement | null>(null);
+const assignButton = ref<HTMLButtonElement | null>(null);
+const notified = ref(false);
+watch(() => [props.fromNotification, props.selected?.id] as const, async ([from, id]) => {
+  if (!from || !id || !props.selected) return;
+  emit("notificationHandled");
+  if (props.selected.status === "resolved" || props.canChangeStatus === false) return;
+  notified.value = true;
+  await nextTick();
+  (takeButton.value ?? assignButton.value)?.focus();
+}, { immediate: true });
+watch(() => props.selected?.id, (id, previous) => { if (previous && id !== previous) notified.value = false; });
 const title = computed(() => {
   const incident = props.selected;
   if (!incident) return "";
@@ -205,12 +235,9 @@ const availabilityName = computed(() => copy().availability);
 const copy = defineCopy({
   tr: {
     today: (time: string) => `bugün ${time}`,
-    span: (start: string, minutes: number, resolved: boolean) => {
-      const hours = Math.round(minutes / 60);
-      return resolved
-        ? `${atClock(start)} başladı · ${minutes >= 120 ? `${hours} saat` : `${minutes} dakika`} sürdü`
-        : `${atClock(start)} başladı · ${minutes >= 120 ? `${hours} saattir` : `${minutes} dakikadır`} sürüyor`;
-    },
+    started: (start: string) => `${atClock(start)} başladı`,
+    sections: "Olay bölümleri",
+    fromNotification: "Bu olaya bildirimden geldiniz.",
     defaultFinding: (service: string) => `${service} servisinin ölçümleri normal davranışından ayrıldı.`,
     availability: { metrics: "Ölçümler", logs: "Günlük kayıtları", traces: "İstek izleri", deployments: "Sürüm değişiklikleri" } as Record<string, string>,
     list: "Olay listesi", statusTabs: "Olay durumu",
@@ -253,11 +280,9 @@ const copy = defineCopy({
   },
   en: {
     today: (time: string) => `today ${time}`,
-    span: (start: string, minutes: number, resolved: boolean) => {
-      const hours = Math.round(minutes / 60);
-      const length = minutes >= 120 ? `${hours} hours` : minutes === 1 ? "1 minute" : `${minutes} minutes`;
-      return resolved ? `Started at ${start} · lasted ${length}` : `Started at ${start} · ongoing for ${length}`;
-    },
+    started: (start: string) => `Started at ${start}`,
+    sections: "Incident sections",
+    fromNotification: "You came to this incident from a notification.",
     defaultFinding: (service: string) => `${service}'s measurements moved away from its usual behavior.`,
     availability: { metrics: "Measurements", logs: "Logs", traces: "Traces", deployments: "Releases" },
     list: "Incident list", statusTabs: "Incident status",
@@ -337,12 +362,12 @@ const copy = defineCopy({
       </div>
       <p v-if="visible.length && !groups.recent.length" class="dash-note incident-empty">{{ copy().emptyRecent }}</p>
       <div v-if="groups.recent.length" class="incident-stack">
-        <IncidentRow v-for="(incident, index) in groups.recent" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="Math.min(index, 8) * 40" :checkable="canBulk && selecting" :checked="checked.has(incident.id)" @toggle="toggle" @inspect="emit('inspect', $event)" />
+        <IncidentRow v-for="(incident, index) in groups.recent" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="rowWhen(incident)" :duration="rowLength(incident)" :delay="Math.min(index, 8) * 40" :checkable="canBulk && selecting" :checked="checked.has(incident.id)" @toggle="toggle" @inspect="emit('inspect', $event)" />
       </div>
       <details v-if="groups.older.length" class="incident-older" :open="olderOpen" @toggle="olderOpen = ($event.target as HTMLDetailsElement).open">
         <summary>{{ copy().older(groups.older.length) }}</summary>
         <div class="incident-older-list incident-stack">
-          <IncidentRow v-for="incident in groups.older" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="0" :checkable="canBulk && selecting" :checked="checked.has(incident.id)" @toggle="toggle" @inspect="emit('inspect', $event)" />
+          <IncidentRow v-for="incident in groups.older" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="rowWhen(incident)" :duration="rowLength(incident)" :delay="0" :checkable="canBulk && selecting" :checked="checked.has(incident.id)" @toggle="toggle" @inspect="emit('inspect', $event)" />
         </div>
       </details>
     </section>
@@ -362,7 +387,8 @@ const copy = defineCopy({
       <p v-else-if="missing" class="dash-notice dash-notice--error" role="alert">{{ missing }}</p>
       <p v-else-if="!selected" class="dash-note incident-empty">{{ copy().pick }}</p>
       <template v-else>
-        <header class="incident-head">
+        <p v-if="notified" class="dash-notice incident-notified" role="status">{{ copy().fromNotification }}</p>
+        <div class="incident-steady">
           <div class="incident-head-top">
             <p class="incident-meta">
               <StatusPill :tone="severityTone(selected.severity)" :label="selected.severity === 'critical' ? copy().critical : copy().warning" />
@@ -370,16 +396,23 @@ const copy = defineCopy({
               <span>{{ timeline }}</span>
             </p>
             <div v-if="selected.status !== 'resolved' && canChangeStatus !== false" class="incident-actions">
-              <button v-if="selected.status === 'open'" type="button" class="dash-btn dash-btn--secondary" :disabled="busy || statusHeld" @click="emit('changeStatus', 'investigating')">{{ statusHeld ? copy().taking : copy().take }}</button>
+              <button ref="takeButton" v-if="selected.status === 'open'" type="button" class="dash-btn dash-btn--secondary" :disabled="busy || statusHeld" @click="emit('changeStatus', 'investigating')">{{ statusHeld ? copy().taking : copy().take }}</button>
               <button type="button" class="dash-btn" :disabled="busy" @click="confirmResolve = true">{{ copy().resolve }}</button>
             </div>
           </div>
           <h2>{{ title }}</h2>
+          <nav class="incident-sections" :aria-label="copy().sections">
+            <button type="button" class="dash-link" @click="jump('deviation-title')">{{ copy().stepDeviation }}</button>
+            <button type="button" class="dash-link" @click="jump('group-title')">{{ copy().stepIncident }}</button>
+            <button type="button" class="dash-link" @click="jump('finding-title')">{{ copy().stepFirst }}</button>
+          </nav>
+        </div>
+        <header class="incident-head">
           <p v-if="reason" class="incident-reason">{{ reason }}</p>
         </header>
         <!-- Deviation, Incident, First step: the story the landing page tells (spec dashboard-landing-language AC5). -->
         <section class="incident-step incident-deviation" aria-labelledby="deviation-title">
-          <h3 id="deviation-title">{{ copy().stepDeviation }}</h3>
+          <h3 id="deviation-title" tabindex="-1">{{ copy().stepDeviation }}</h3>
               <p class="finding-say">{{ finding }}</p>
               <dl class="finding-facts">
                 <div><dt>{{ copy().detected }}</dt><dd>{{ detectedAt(selected) }}</dd></div>
@@ -404,8 +437,8 @@ const copy = defineCopy({
           </table>
           <p v-else-if="!others.length" class="dash-note">{{ copy().noMeasurements }}</p>
           <p v-if="others.length" class="dash-note evidence-others">{{ copy().others }} {{ others.map((item) => `${item.label} ${item.now}`).join(" · ") }}</p>
-          <details class="incident-record">
-            <summary>{{ copy().record }}</summary>
+          <details ref="record" class="incident-record">
+            <summary id="incident-record-title">{{ copy().record }}</summary>
             <p class="dash-note">{{ copy().recordNote }}</p>
             <EvidenceTable v-if="selected.context.decisions.length" :decisions="selected.context.decisions" />
             <h4>{{ copy().related }}</h4>
@@ -425,12 +458,12 @@ const copy = defineCopy({
 
         </section>
         <section class="incident-step incident-group" aria-labelledby="group-title">
-          <h3 id="group-title">{{ copy().stepIncident }}</h3>
+          <h3 id="group-title" tabindex="-1">{{ copy().stepIncident }}</h3>
           <div class="incident-owner">
             <span class="incident-owner-label" id="incident-owner-pick">{{ copy().owner }}</span>
             <template v-if="canChangeStatus !== false && selected.status !== 'resolved' && people.candidates.length">
               <SelectMenu :model-value="selected.owner ? String(selected.owner.id) : ''" :options="assignOptions" labelledby="incident-owner-pick" @update:model-value="assign" />
-              <button v-if="!isMine" type="button" class="dash-btn dash-btn--secondary dash-btn--sm" :disabled="busy" @click="emit('setOwner', 'me')">{{ selected.status === "open" ? copy().takeMine : copy().assignMe }}</button>
+              <button v-if="!isMine" ref="assignButton" type="button" class="dash-btn dash-btn--secondary dash-btn--sm" :disabled="busy" @click="emit('setOwner', 'me')">{{ selected.status === "open" ? copy().takeMine : copy().assignMe }}</button>
             </template>
             <strong v-else>{{ selected.owner?.name ?? copy().nobody }}</strong>
           </div>
@@ -449,7 +482,7 @@ const copy = defineCopy({
         <SimilarIncidents :incident="selected" />
         </section>
         <section class="incident-step finding" aria-labelledby="finding-title">
-          <h3 id="finding-title">{{ copy().stepFirst }}</h3>
+          <h3 id="finding-title" tabindex="-1">{{ copy().stepFirst }}</h3>
           <div class="finding-suggestion" aria-live="polite">
             <template v-if="suggestion?.pending">
               <p class="finding-thinking" role="status">{{ analysisWaitLong ? copy().slow : isProviderRetrying(analysis) ? copy().retrying : copy().looking }}</p>
@@ -472,6 +505,11 @@ const copy = defineCopy({
           </div>
         </section>
 
+
+        <div v-if="selected.status !== 'resolved' && canChangeStatus !== false" class="incident-phone-bar">
+          <button v-if="selected.status === 'open'" type="button" class="dash-btn dash-btn--secondary" :disabled="busy || statusHeld" @click="emit('changeStatus', 'investigating')">{{ statusHeld ? copy().taking : copy().take }}</button>
+          <button type="button" class="dash-btn" :disabled="busy" @click="confirmResolve = true">{{ copy().resolve }}</button>
+        </div>
 
         <ConfirmDialog :open="confirmResolve" :title="copy().closeTitle" :confirm-label="copy().closeConfirm" @confirm="resolveConfirmed" @cancel="confirmResolve = false">
           {{ copy().closeBody }}
@@ -515,7 +553,7 @@ const copy = defineCopy({
 .incident-head { display: grid; gap: 10px; }
 .incident-head-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .incident-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
-.incident-head h2 { margin: 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 600; letter-spacing: -.01em; }
+.incident-steady h2 { margin: 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 600; letter-spacing: -.01em; }
 .incident-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Each step is a ruled section, no card inside a card (spec dashboard-landing-language AC3, AC5). */
 .incident-step { display: grid; gap: 14px; min-width: 0; padding-top: 16px; border-top: 1px solid var(--color-line-strong); }
@@ -523,6 +561,23 @@ const copy = defineCopy({
 .incident-sub { display: grid; gap: 10px; }
 .incident-sub-title { margin: 6px 0 0; color: var(--color-muted); font-size: var(--text-sm); font-weight: 500; }
 .finding-say { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 500; line-height: 1.45; text-wrap: pretty; }
+/* Steady head (spec dashboard-at-a-glance, item 13): title, pills, actions and section links stay in view
+   on wide screens, under the 56 px top bar. The side panel below 1180 px scrolls as before. */
+.incident-steady { display: grid; gap: 10px; }
+@media (min-width: 1181px) {
+  .incident-steady { position: sticky; top: 56px; z-index: 3; margin: 0 -4px; padding: 10px 4px; background: var(--color-surface); }
+}
+.incident-sections { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--text-sm); }
+.incident-detail [tabindex="-1"]:focus { outline: none; }
+.incident-detail h3[id], .incident-record > summary { scroll-margin-top: 180px; }
+.incident-notified { margin: 0; }
+/* Phone action bar (item 24): the same buttons, fixed at the bottom of the panel at 640 px and below. */
+.incident-phone-bar { display: none; }
+@media (max-width: 640px) {
+  .incident-steady .incident-actions { display: none; }
+  .incident-phone-bar { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 8px; margin: 0 -20px -32px; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-line); background: var(--color-surface); }
+  .incident-phone-bar .dash-btn { flex: 1 1 0; }
+}
 .finding-facts { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 0; }
 .finding-facts dt { color: var(--color-muted); font-size: var(--text-xs); }
 .finding-facts dd { margin: 4px 0 0; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }

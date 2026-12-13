@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 import time
 import urllib.error
 import urllib.request
@@ -31,6 +32,7 @@ SCENARIO_NAMES = {
 }
 ACTIVE_STATUSES = (FaultExperiment.Status.PENDING, FaultExperiment.Status.ACTIVE, FaultExperiment.Status.RECOVERING)
 RECOVERY_SECONDS = 120
+logger = logging.getLogger(__name__)
 
 
 def complete_expired_recoveries(*, now=None, environment: str = "local", service: str | None = None) -> int:
@@ -227,7 +229,13 @@ def recover_expired_experiments(*, now=None) -> int:
     changed = 0
     for experiment in FaultExperiment.objects.filter(status=FaultExperiment.Status.ACTIVE):
         if experiment.expires_at and experiment.expires_at <= current:
-            stop_experiment(experiment, now=current)
+            try:
+                stop_experiment(experiment, now=current)
+            except RuntimeError as error:
+                # One unreachable service must not block the other expired
+                # experiments or the recovery completion below. Retry next tick.
+                logger.warning("fault_watchdog_stop_failed experiment_id=%s error=%s", experiment.pk, error)
+                continue
             changed += 1
             continue
         try:

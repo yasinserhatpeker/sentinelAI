@@ -68,6 +68,29 @@ export function cellLevel(minutes: number, cellMinutes: number): 0 | 1 | 2 | 3 |
   return 4;
 }
 
+export interface DeviationSpan { from: number; to: number; minutes: number }
+
+/**
+ * A map row as text (spec dashboard-at-a-glance, item 16): total deviating minutes and the
+ * time spans where neighbouring cells deviated, so the row reads without colour.
+ */
+export function rowSummary(counts: number[], cellMinutes: number, start: number): { total: number; spans: DeviationSpan[] } {
+  const spans: DeviationSpan[] = [];
+  let total = 0;
+  counts.forEach((minutes, index) => {
+    if (minutes <= 0) return;
+    total += minutes;
+    const from = start + index * cellMinutes * 60_000;
+    const to = from + cellMinutes * 60_000;
+    const previous = spans[spans.length - 1];
+    if (previous && previous.to === from) {
+      previous.to = to;
+      previous.minutes += minutes;
+    } else spans.push({ from, to, minutes });
+  });
+  return { total, spans };
+}
+
 /** A rounded top for the y axis, so labels read as plain numbers (e.g. 350 rather than 342.7). */
 export function niceMax(value: number): number {
   if (value <= 0) return 1;

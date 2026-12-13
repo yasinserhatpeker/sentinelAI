@@ -5,13 +5,12 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
-import DeviationMap from "../components/dashboard/DeviationMap.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import ServiceLinesChart from "../components/dashboard/ServiceLinesChart.vue";
 import ServiceTable from "../components/dashboard/ServiceTable.vue";
 import FirstSteps from "../components/dashboard/FirstSteps.vue";
 import { bucketFor, bucketMs, rangeMinutes } from "../telemetry/range";
-import { deviationCells, isOverviewMetric, mapCells, overviewMetrics, serviceLines, usualValue, type OverviewMetric } from "../telemetry/overview-chart";
+import { isOverviewMetric, overviewMetrics, serviceLines, usualValue, type OverviewMetric } from "../telemetry/overview-chart";
 import { getSeries } from "../telemetry/service";
 import { finishedBuckets } from "../telemetry/chart-state";
 import type { TelemetrySeriesResponse } from "../telemetry/types";
@@ -30,7 +29,7 @@ import { setPageHead, type HeadSentence } from "../stores/page-head";
 import { sinceClock } from "../telemetry/clock-suffix";
 
 /* Genel durum as an analysis view (spec dashboard-ui-refresh → option A, requester 2026-12-11): a query bar
-   (service, measure, range), four figures, one line per service, a deviation map and the services table.
+   (service, measure, range), four figures, one line per service and the services table.
    Range, service and measure live in the address, so a shared address opens the same view. */
 const route = useRoute();
 const router = useRouter();
@@ -55,9 +54,6 @@ const copy = defineCopy({
     slowest: "En yavaş servis", usually: (value: string) => `normalde ${value}`,
     failed: "Hatalı istek", noFailed: "Hatayla dönen istek yok", highest: (service: string, value: string) => `en çok ${service} servisinde (${value})`,
     incidentAt: (time: string) => `${time} · olay açıldı`,
-    map: "Sapma haritası", mapHint: (minutes: number) => `Her kare ${minutes} dakika.`,
-    cell: (from: string, to: string, minutes: number) => (minutes ? `${from}–${to} · ${minutes} dakika sapma` : `${from}–${to} · sapma yok`),
-    mapBusiest: (service: string, minutes: number) => `En çok sapma ${service} servisinde, toplam ${minutes} dakika.`, mapQuiet: "Bu aralıkta sapma yok.",
     services: "Servisler", all: "Tümünü aç",
     now: "şimdi", hoursAgo: (hours: number) => `${hours} sa önce`, minutesAgo: (minutes: number) => `${minutes} dk önce`,
     fault: (fault: string, recovering: boolean) => ` üzerinde ${fault} deneyi ${recovering ? "bitti, servis toparlanıyor" : "sürüyor"}.`,
@@ -88,9 +84,6 @@ const copy = defineCopy({
     failed: "Failed requests", noFailed: "No failed requests",
     highest: (service: string, value: string) => `most in ${service} (${value})`,
     incidentAt: (time: string) => `${time} · incident opened`,
-    map: "Deviation map", mapHint: (minutes: number) => `Each square is ${minutes} minutes.`,
-    cell: (from: string, to: string, minutes: number) => (minutes ? `${from}–${to} · ${minutes} minutes of deviation` : `${from}–${to} · no deviation`),
-    mapBusiest: (service: string, minutes: number) => `Most deviation in ${service}, ${minutes} minutes in total.`, mapQuiet: "No deviation in this range.",
     services: "Services", all: "Open all",
     now: "now", hoursAgo: (hours: number) => `${hours} h ago`, minutesAgo: (minutes: number) => `${minutes} min ago`,
     fault: (fault: string, recovering: boolean) => ` has a ${fault} experiment ${recovering ? "that just ended. The service is recovering" : "running"}.`,
@@ -165,19 +158,7 @@ const lines = computed(() => {
   return metric.value === "traffic" ? drawn.map((line) => ({ ...line, points: finishedBuckets(line.points, bucket.value) })) : drawn;
 });
 const latencyLines = computed(() => serviceLines(latencyData.value, overviewMetrics.latency.pick, allNames.value));
-const cellCount = computed(() => mapCells[range.value]);
-const cellMinutes = computed(() => rangeMinutes[range.value] / cellCount.value);
-const mapRows = computed(() => deviationCells(chartData.value, allNames.value, cellCount.value, bucket.value / 60_000));
-const mapSummary = computed(() => {
-  const busiest = mapRows.value.map((row) => ({ service: row.service, total: row.counts.reduce((sum, value) => sum + value, 0) }))
-    .sort((a, b) => b.total - a.total)[0];
-  return busiest && busiest.total > 0 ? copy().mapBusiest(busiest.service, busiest.total) : copy().mapQuiet;
-});
 const clock = (time: number) => new Date(time).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" });
-function cellTitle(index: number, minutes: number) {
-  const from = chartSpan.value.start + index * cellMinutes.value * 60_000;
-  return copy().cell(clock(from), clock(from + cellMinutes.value * 60_000), minutes);
-}
 const axis = computed(() => {
   const total = rangeMinutes[range.value];
   return [0, 1, 2, 3].map((step) => {
@@ -341,15 +322,6 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
       <ServiceLinesChart v-else :lines="lines" :colors="colors" :start="chartSpan.start" :end="chartSpan.end" :bucket-ms="bucket" :format="format" :label="copy().chartTitle[metric]" :marker="marker" :axis="axis" :highlight="highlight" />
     </section>
 
-    <section class="dash-panel ov-card" data-tour="ov-map" aria-labelledby="ov-map-title">
-      <div class="ov-card-head ov-card-head--row">
-        <h2 id="ov-map-title">{{ copy().map }}</h2>
-        <p>{{ copy().mapHint(cellMinutes) }}</p>
-      </div>
-      <DeviationMap :rows="mapRows" :cell-minutes="cellMinutes" :cell-title="cellTitle" :start="chartSpan.start" :clock="clock" />
-      <p class="ov-map-summary">{{ mapSummary }}</p>
-    </section>
-
     <section class="ov-services" aria-labelledby="ov-services-title">
       <div class="dash-section-head">
         <h2 id="ov-services-title">{{ copy().services }}</h2>
@@ -377,15 +349,10 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
 .ov-figures dd { display: flex; align-items: baseline; }
 .ov-figures dd span + small { margin-left: .3em; }
 .ov-figures dd small { color: var(--color-muted); font-size: inherit; font-weight: 400; }
-/* The status line: the sentence carries the state; the mark is only a colour cue. */
-.ov-status { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border: 1px solid var(--color-line); border-left: 3px solid var(--tint-grey-mark); border-radius: var(--radius-md); background: var(--color-card); color: var(--color-heading); font-size: var(--text-base); font-weight: 500; }
+/* The status line: the sentence carries the state. */
+.ov-status { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); color: var(--color-heading); font-size: var(--text-base); font-weight: 500; }
 .ov-status a { color: inherit; text-decoration: underline; text-decoration-color: var(--color-line-strong); text-underline-offset: 3px; }
 @media (hover: hover) { .ov-status a:hover { color: var(--color-link); } }
-.ov-status.is-green { border-left-color: var(--tint-green-mark); }
-.ov-status.is-amber { border-left-color: var(--tint-amber-mark); }
-.ov-status.is-red { border-left-color: var(--tint-red-mark); }
-.ov-status.is-blue { border-left-color: var(--tint-blue-mark); }
-.ov-map-summary { margin: 12px 0 0; color: var(--color-muted); font-size: var(--text-sm); }
 .ov-updated { color: var(--color-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ov-updated.is-stale { color: var(--tint-amber-ink); }
 .ov-figure-note { max-width: 100%; overflow: hidden; color: var(--color-muted); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }

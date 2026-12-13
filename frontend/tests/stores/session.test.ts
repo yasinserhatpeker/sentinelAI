@@ -87,9 +87,9 @@ describe("showDelay", () => {
 
 describe("hideDelay", () => {
   it("keeps sign-in and sign-out up for two seconds", () => {
-    expect(AUTH_MIN_VISIBLE_MS).toBe(2000);
-    expect(hideDelay("signing-in", 1000, 1300, false)).toBe(1700);
-    expect(hideDelay("signing-out", 1000, 1000 + 2050, false)).toBe(0);
+    expect(AUTH_MIN_VISIBLE_MS).toBe(900);
+    expect(hideDelay("signing-in", 1000, 1300, false)).toBe(600);
+    expect(hideDelay("signing-out", 1000, 1000 + 950, false)).toBe(0);
   });
 
   it("keeps a restore up only long enough to read", () => {

@@ -2,12 +2,9 @@
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 
 import { transitionLabel, hideDelay, showDelay } from "../../composables/auth-transition";
-import { usePublicPreferences } from "../../composables/public-preferences";
 import { useSessionStore, type AuthTransition } from "../../stores/session";
-import BrandMark from "./BrandMark.vue";
 
 const session = useSessionStore();
-const { theme } = usePublicPreferences();
 
 const shown = ref<AuthTransition>(null);
 const visible = ref(false);
@@ -16,8 +13,6 @@ let showTimer: number | undefined;
 let hideTimer: number | undefined;
 
 const label = computed(() => (shown.value ? transitionLabel(shown.value) : ""));
-// The dashboard and the public pages share one theme; only the login page stays light.
-const dark = computed(() => theme.value === "dark");
 
 function clearTimers() {
   window.clearTimeout(showTimer);
@@ -52,12 +47,15 @@ onBeforeUnmount(clearTimers);
 <template>
   <Teleport to="body">
     <Transition name="auth-transition">
-      <div v-if="visible" class="auth-transition" :class="{ dark }" role="status" aria-live="polite">
+      <!-- The sign-in page's dark lit scene; the mark's orange bar steps out and back while waiting. -->
+      <div v-if="visible" class="auth-transition" role="status" aria-live="polite">
         <div class="auth-transition-card">
-          <BrandMark :size="64" />
-          <p class="auth-transition-brand wordmark">SentinelAI</p>
+          <svg class="auth-transition-mark" width="44" height="44" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="6.5" rx="3.25" fill="#f5f4f0" />
+            <rect class="auth-transition-bar" x="10" y="12.75" width="20" height="6.5" rx="3.25" fill="#ff4d1c" />
+            <rect x="2" y="21.5" width="20" height="6.5" rx="3.25" fill="#f5f4f0" />
+          </svg>
           <p class="auth-transition-label">{{ label }}</p>
-          <span class="auth-transition-bar" aria-hidden="true"><i></i></span>
         </div>
       </div>
     </Transition>

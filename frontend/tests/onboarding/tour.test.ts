@@ -15,11 +15,11 @@ describe("tour steps", () => {
     for (const language of ["tr", "en"] as Locale[]) {
       setLocale(language);
       expect(tourSteps().map((step) => step.target)).toEqual([
-        "ov-status", "ov-figures", "ov-lines", "ov-map", "svc-charts", "svc-checks", "svc-releases", "svc-deps",
+        "ov-status", "ov-figures", "ov-lines", "svc-charts", "svc-checks", "svc-releases", "svc-deps",
         "inc-list", "inc-steps", "notifications", "experiments", null,
       ]);
       expect(tourSteps().filter((step) => step.page)).toHaveLength(TOUR_STEP_COUNT);
-      expect(TOUR_STEP_COUNT).toBe(12);
+      expect(TOUR_STEP_COUNT).toBe(11);
     }
     setLocale("tr");
   });

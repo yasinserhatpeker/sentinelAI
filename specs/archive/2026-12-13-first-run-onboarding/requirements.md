@@ -3,10 +3,10 @@ slug: first-run-onboarding
 title: First-run onboarding — setup first for an empty project, a guided connection and a page-by-page tour in Turkish and English
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 verification: full
 created: 2026-12-13 15:30
-updated: 2026-12-13 18:20
+updated: 2026-12-13 12:35
 branches: feature/first-run-onboarding
 ---
 
@@ -147,43 +147,43 @@ in-app screens were not viewed directly.
 
 ## Acceptance criteria
 
-- [ ] AC1 — In a non-demo project with no services, `/app`, the login landing and a project
+- [x] AC1 — In a non-demo project with no services, `/app`, the login landing and a project
       switch open `/kurulum`. In the demo project, and in a project with data, they open
       `/genel-durum` → `auto:test`
-- [ ] AC2 — While the project has no data, the menu lists Kurulum first with a progress mark.
+- [x] AC2 — While the project has no data, the menu lists Kurulum first with a progress mark.
       The mark and the reordering disappear once a service sends data → `auto:test` +
       `manual:ui`
-- [ ] AC3 — The setup page shows the three-step guide, with one step open at a time and
+- [x] AC3 — The setup page shows the three-step guide, with one step open at a time and
       "Diğer ayarlar" closed. After first data it shows today's full page → `auto:test` +
       `manual:ui`
-- [ ] AC4 — A successful check shows the connected service names with "Paneli tanıyın" and
+- [x] AC4 — A successful check shows the connected service names with "Paneli tanıyın" and
       "Genel duruma git". "Paneli tanıyın" opens the overview and starts the tour at step 1 →
       `auto:test` + `manual:ui`
-- [ ] AC5 — The tour highlights the named page parts in the listed order and moves between
+- [x] AC5 — The tour highlights the named page parts in the listed order and moves between
       pages by itself. A missing part shows a centred card. The demo-only step appears only in
       the demo project → `auto:test` + `manual:ui`
-- [ ] AC6 — The tour starts by itself only after the first connection or on the first demo
+- [x] AC6 — The tour starts by itself only after the first connection or on the first demo
       visit, never on an empty project, and only once per person → `auto:test`
-- [ ] AC7 — Finishing or closing the tour stores "seen" on the profile. A second browser
+- [x] AC7 — Finishing or closing the tour stores "seen" on the profile. A second browser
       signed in as the same person does not start it. Replay from the account menu and
       Başlarken always works → `auto:test` + `manual:ui`
-- [ ] AC8 — Every new string exists in TR and EN with identical step lists. No string uses
+- [x] AC8 — Every new string exists in TR and EN with identical step lists. No string uses
       first person, method or engine names, or jargon. No page outside the tour and Başlarken
       gains a hint line → `auto:test`
-- [ ] AC9 — Keyboard and focus work as described. Reduced motion and the 820 px bottom card
+- [x] AC9 — Keyboard and focus work as described. Reduced motion and the 820 px bottom card
       work → `manual:ui`
-- [ ] AC10 — `npx vitest run`, `npx vue-tsc --noEmit` and the backend suite pass → `auto:check`
-- [ ] AC11 — Every changed screen is checked on the newest UI build at 1440, 1024 and 375 px,
+- [x] AC10 — `npx vitest run`, `npx vue-tsc --noEmit` and the backend suite pass → `auto:check`
+- [x] AC11 — Every changed screen is checked on the newest UI build at 1440, 1024 and 375 px,
       in light and dark, in TR and EN → `manual:ui`
-- [ ] AC12 — The guided setup shows the "Önce örnek veriyle gezin" card first. Picking it
+- [x] AC12 — The guided setup shows the "Önce örnek veriyle gezin" card first. Picking it
       opens the demo project and starts the tour → `auto:test` + `manual:ui`
-- [ ] AC13 — The connection step asks about the person's situation with three choices and
+- [x] AC13 — The connection step asks about the person's situation with three choices and
       shows only the chosen path's instructions → `auto:test` + `manual:ui`
-- [ ] AC14 — The test send line, run with a valid key, makes the page say "Anahtar ve adres
+- [x] AC14 — The test send line, run with a valid key, makes the page say "Anahtar ve adres
       doğru". Afterwards the project has no new service, no stored telemetry and
       `service_count` is unchanged. A wrong or revoked key gets 401, and the page points to
       the key item → `auto:test` + `manual:ui`
-- [ ] AC15 — With no data after 3 minutes, the ordered check list appears. It is also shown
+- [x] AC15 — With no data after 3 minutes, the ordered check list appears. It is also shown
       at the 10-minute timeout → `auto:test` + `manual:ui`
 
 ## Open questions (resolved 2026-12-13 with the proposed answers)

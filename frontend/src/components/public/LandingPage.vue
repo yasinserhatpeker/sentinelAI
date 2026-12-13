@@ -4,6 +4,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import ThemeToggle from "./ThemeToggle.vue";
 import LanguageMenu from "./LanguageMenu.vue";
 import LandingCapability from "./landing/LandingCapability.vue";
+import LandingScreens from "./landing/LandingScreens.vue";
+import LandingStory from "./landing/LandingStory.vue";
 
 const props = defineProps<{ locale: "tr" | "en"; theme: "light" | "dark" }>();
 const emit = defineEmits<{ "change-locale": [locale: "tr" | "en"]; "toggle-theme": [] }>();
@@ -15,6 +17,15 @@ const translations = {
     strip: "Demo ortamında bir servisi yavaşlatın ve SentinelAI'ın olayı nasıl bulduğunu izleyin.", stripLink: "Demo isteyin",
     heroBefore: "Bir servis yavaşladığında", heroEmphasis: "nerede başladığını", heroAfter: "görün.",
     heroBody: "SentinelAI servis ölçümlerinizi izler, birbiriyle ilgili sapmaları tek bir olayda toplar ve ekibinize önce nereye bakacağını gösterir.",
+    screens: {
+      label: "SentinelAI ekranları: genel durum, olay zaman çizelgesi ve servis listesi", overview: "Genel durum", offNormal: "normalin dışında.", timeline: "Olay · zaman çizelgesi", services: "Servisler",
+      events: [{ time: "14:02", text: "Yeni sürüm yayına alındı" }, { time: "14:05", text: "checkout yanıt süresi 3 kat arttı", hot: true }, { time: "14:06", text: "search hataları yükseldi" }, { time: "14:07", text: "Olay açıldı, ekibe bildirildi" }],
+      rows: [{ name: "checkout", state: "Sapma", tone: "off" }, { name: "search", state: "İzleniyor", tone: "watch" }, { name: "auth", state: "Normal", tone: "ok" }, { name: "catalog", state: "Normal", tone: "ok" }],
+    },
+    stories: [
+      { kind: "incident", title: "İlgili sapmalar tek bir olayda.", body: "Aynı dakikalarda bozulan servisler ayrı ayrı uyarı olarak değil, tek olay olarak gelir. Zaman çizelgesi neyin önce başladığını gösterir.", visual: { label: "checkout ve search servislerini birlikte gösteren süren olay", head: "checkout yavaşladı, search etkilendi", badge: "Süren olay", legend: "checkout · search", time: "14:05 – 14:21" } },
+      { kind: "normal", title: "Her servis kendi normaline göre.", body: "Sabit eşik yazmanız gerekmez. Grafikte normal aralık, sapma ve hemen önce yayına alınan sürüm yan yana görünür.", visual: { label: "checkout yanıt süresi, kendi normali ve 14:02 sürümüyle", head: "checkout · yanıt süresi", legend: "Kesikli çizgi: bu servisin normali", time: "14:02 sürüm" } },
+    ],
     heroShotAlt: "SentinelAI genel durum ekranında süren olay, servislerin yanıt süresi ve durumu",
     factsLabel: "Kısaca",
     flowLabel: "Bir olay nasıl ilerler",
@@ -81,6 +92,15 @@ const translations = {
     strip: "Slow down a service in the demo environment and watch SentinelAI find the incident.", stripLink: "Request a demo",
     heroBefore: "When a service slows down, see", heroEmphasis: "where it started", heroAfter: "",
     heroBody: "SentinelAI watches your service measurements, groups related deviations into one incident and shows your team where to look first.",
+    screens: {
+      label: "SentinelAI views: overview, incident timeline and service list", overview: "Overview", offNormal: "is off its normal.", timeline: "Incident · timeline", services: "Services",
+      events: [{ time: "14:02", text: "New release went live" }, { time: "14:05", text: "checkout response time tripled", hot: true }, { time: "14:06", text: "search errors rose" }, { time: "14:07", text: "Incident opened, team notified" }],
+      rows: [{ name: "checkout", state: "Off normal", tone: "off" }, { name: "search", state: "Watching", tone: "watch" }, { name: "auth", state: "Normal", tone: "ok" }, { name: "catalog", state: "Normal", tone: "ok" }],
+    },
+    stories: [
+      { kind: "incident", title: "Related deviations in one incident.", body: "Services that break in the same minutes arrive as one incident, not as separate alerts. The timeline shows what started first.", visual: { label: "Running incident showing the checkout and search services together", head: "checkout slowed, search affected", badge: "Running incident", legend: "checkout · search", time: "14:05 – 14:21" } },
+      { kind: "normal", title: "Each service against its own normal.", body: "No fixed thresholds to write. The chart shows the normal range, the deviation and the release that went live just before, side by side.", visual: { label: "checkout response time with its normal and the 14:02 release", head: "checkout · response time", legend: "Dashed line: this service's normal", time: "14:02 release" } },
+    ],
     heroShotAlt: "SentinelAI overview with the running incident, service response times and status",
     factsLabel: "In short",
     flowLabel: "How an incident unfolds",
@@ -260,6 +280,10 @@ const integrations = ["OpenTelemetry", "Slack", "Microsoft Teams", "OpenID Conne
             <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
               <RouterLink :class="[focusRing, primaryButton]" to="/contact">{{ t.demo }}</RouterLink>
               <RouterLink :class="[focusRing, secondaryButton]" to="/kayit">{{ t.start }}</RouterLink>
+            </div>
+            <LandingScreens :copy="t.screens" class="mt-16 lg:mt-20" />
+            <div class="mt-16 grid w-full max-w-[1120px] gap-6 text-left lg:mt-20">
+              <LandingStory v-for="(story, index) in t.stories" :id="`story-${index + 1}`" :key="story.kind" :tint="index === 0 ? 3 : 1" :title="story.title" :body="story.body" :kind="story.kind" :visual="story.visual" :reverse="index % 2 === 1" />
             </div>
             <figure class="mt-16 w-full max-w-[1120px] lg:mt-20">
               <div class="overflow-hidden rounded-2xl border border-line bg-card p-1.5 shadow-[0_40px_80px_-30px_rgba(10,20,35,.4)]">

@@ -1,9 +1,12 @@
 /* Landing and sign-in scenes. */
 
+/* Sign-in backdrop: a warm near-black ground lit by two soft lights, a cool grey one at the top
+   left and a faint brand-orange one at the bottom right, over a fine dot grid that fades out
+   toward the edges. No pictures, no motion. */
 .login-scene {
   position: relative;
   isolation: isolate;
-  background: linear-gradient(128deg, #141412 0%, #23211e 55%, #2b2925 100%);
+  background: linear-gradient(160deg, #11110f 0%, #0c0c0b 55%, #100d0b 100%);
 }
 /* Landing hero: a soft neutral wash that fades into the page. No moving shapes. */
 .landing-hero { position: relative; isolation: isolate; background: linear-gradient(to bottom, #f4f4f5 0%, #fafafa 38%, var(--color-surface) 78%); }
@@ -20,9 +23,22 @@
 .dark .landing-tint-mark { background: var(--tint-mark); color: #0c0c0b; }
 .login-scene::before {
   position: absolute;
+  z-index: -2;
+  inset: -10%;
+  background:
+    radial-gradient(ellipse 45% 40% at 16% 14%, rgba(148, 163, 184, .26), transparent 70%),
+    radial-gradient(ellipse 40% 36% at 86% 88%, rgba(255, 77, 28, .16), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 50% 50%, rgba(245, 244, 240, .04), transparent 70%);
+  content: "";
+}
+.login-scene::after {
+  position: absolute;
   z-index: -1;
-  inset: -20%;
-  background: radial-gradient(circle at 18% 22%, rgba(112, 144, 183, .55), transparent 35%), radial-gradient(circle at 82% 78%, rgba(101, 160, 187, .48), transparent 38%);
+  inset: 0;
+  background-image: radial-gradient(rgba(245, 244, 240, .09) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 50%, #000 30%, transparent 80%);
+  mask-image: radial-gradient(ellipse 70% 65% at 50% 50%, #000 30%, transparent 80%);
   content: "";
 }
 .login-card { backdrop-filter: blur(14px); }

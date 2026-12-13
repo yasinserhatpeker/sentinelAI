@@ -19,13 +19,12 @@ export interface TourStep {
 export const TOUR_STORAGE_KEY = "sentinel-dashboard-intro-seen";
 
 type Words = { title: string; text: string };
-type StepId = "status" | "figures" | "lines" | "map" | "charts" | "checks" | "releases" | "deps" | "list" | "steps" | "notifications" | "experiments" | "done";
+type StepId = "status" | "figures" | "lines" | "charts" | "checks" | "releases" | "deps" | "list" | "steps" | "notifications" | "experiments" | "done";
 
 const LAYOUT: Array<{ id: StepId; page: TourPage | null; target: string | null }> = [
   { id: "status", page: "overview", target: "ov-status" },
   { id: "figures", page: "overview", target: "ov-figures" },
   { id: "lines", page: "overview", target: "ov-lines" },
-  { id: "map", page: "overview", target: "ov-map" },
   { id: "charts", page: "service", target: "svc-charts" },
   { id: "checks", page: "service", target: "svc-checks" },
   { id: "releases", page: "service", target: "svc-releases" },
@@ -42,7 +41,6 @@ const words = defineCopy<Record<StepId, Words>>({
     status: { title: "Şu anki durum", text: "Bu satır süren olayı ya da projenin genel halini tek cümleyle söyler. Bir olay sürüyorsa satıra tıklayınca o olay açılır." },
     figures: { title: "Dört temel sayı", text: "Açık olaylar, normalinden yavaş servisler, en yavaş servis ve hatalı istekler. Her sayının altındaki satır ilgili servisi gösterir." },
     lines: { title: "Servislerin seyri", text: "Her çizgi bir servistir. Kalın çizgiler normalinden sapan servislerdir. Sağ üstteki seçimle yanıt süresi, hata ve trafik arasında geçilir." },
-    map: { title: "Sapma haritası", text: "Her satır bir servis, her kare kısa bir zaman dilimidir. Koyulaşan kareler servisin normalinden saptığı dakikalardır." },
     charts: { title: "Servis grafikleri", text: "Seçili servisin yanıt süresi, hataları ve trafiği. Gölgeli alan o servisin normal aralığıdır. Bir grafiğin üstünde gezinince o dakikanın değerleri üç grafikte birden görünür." },
     checks: { title: "Kontroller", text: "Yanıt süresi, hata oranı ve trafik normal aralığıyla karşılaştırılır. Farklı görünen satır, değerin hangi dakikalarda farklı olduğunu söyler." },
     releases: { title: "Sürümler", text: "Bildirilen yeni sürümler burada listelenir ve grafiklerde ince çizgi olarak görünür. Bir sorun yayından hemen sonra başladıysa buradan anlaşılır." },
@@ -57,7 +55,6 @@ const words = defineCopy<Record<StepId, Words>>({
     status: { title: "Current state", text: "This line names the running incident or sums up the project in one sentence. When an incident is running, clicking the line opens it." },
     figures: { title: "Four key numbers", text: "Open incidents, services slower than normal, the slowest service and failed requests. The line under each number names the service." },
     lines: { title: "How services are doing", text: "Each line is a service. Bold lines are services that are off their normal. The switch at the top right moves between response time, errors and traffic." },
-    map: { title: "Deviation map", text: "Each row is a service and each square a short stretch of time. Darker squares are minutes when the service was off its normal." },
     charts: { title: "Service charts", text: "The selected service's response time, errors and traffic. The shaded band is that service's normal range. Hovering over one chart shows that minute's values on all three." },
     checks: { title: "Checks", text: "Response time, error rate and traffic are compared with their normal range. A row marked different says in which minutes the value was different." },
     releases: { title: "Releases", text: "Reported releases are listed here and show as thin lines on the charts. If a problem started right after a release, this is where it shows." },

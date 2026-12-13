@@ -1,5 +1,5 @@
 /* Data shaping for the Genel durum analysis view (spec dashboard-ui-refresh → option A, requester 2026-12-11):
-   one line per service for the chosen measure, a deviation map and each service's usual value. Pure functions. */
+   one line per service for the chosen measure and each service's usual value. Pure functions. */
 import type { SeriesPoint, TelemetrySeriesResponse } from "./types";
 
 export type OverviewMetric = "latency" | "errors" | "traffic";
@@ -42,55 +42,6 @@ export function usualValue(line: ServiceLine | undefined): number | null {
   return values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2;
 }
 
-/** Deviating minutes per cell for each service; `cells` equal slices between start and end. */
-export function deviationCells(response: TelemetrySeriesResponse | null, services: string[], cells: number, bucketMinutes: number): Array<{ service: string; counts: number[] }> {
-  if (!response) return services.map((service) => ({ service, counts: Array(cells).fill(0) }));
-  const start = Date.parse(response.start);
-  const span = Date.parse(response.end) - start;
-  return services.map((service) => {
-    const counts = Array<number>(cells).fill(0);
-    for (const entry of response.deviations) {
-      if (entry.service !== service) continue;
-      const index = Math.floor(((Date.parse(entry.timestamp) - start) / span) * cells);
-      if (index >= 0 && index < cells) counts[index] += bucketMinutes;
-    }
-    return { service, counts };
-  });
-}
-
-/** Colour step 0–4 for a cell: share of the cell's minutes that deviated. */
-export function cellLevel(minutes: number, cellMinutes: number): 0 | 1 | 2 | 3 | 4 {
-  if (minutes <= 0) return 0;
-  const share = minutes / cellMinutes;
-  if (share < .25) return 1;
-  if (share < .5) return 2;
-  if (share < .75) return 3;
-  return 4;
-}
-
-export interface DeviationSpan { from: number; to: number; minutes: number }
-
-/**
- * A map row as text (spec dashboard-at-a-glance, item 16): total deviating minutes and the
- * time spans where neighbouring cells deviated, so the row reads without colour.
- */
-export function rowSummary(counts: number[], cellMinutes: number, start: number): { total: number; spans: DeviationSpan[] } {
-  const spans: DeviationSpan[] = [];
-  let total = 0;
-  counts.forEach((minutes, index) => {
-    if (minutes <= 0) return;
-    total += minutes;
-    const from = start + index * cellMinutes * 60_000;
-    const to = from + cellMinutes * 60_000;
-    const previous = spans[spans.length - 1];
-    if (previous && previous.to === from) {
-      previous.to = to;
-      previous.minutes += minutes;
-    } else spans.push({ from, to, minutes });
-  });
-  return { total, spans };
-}
-
 /** A rounded top for the y axis, so labels read as plain numbers (e.g. 350 rather than 342.7). */
 export function niceMax(value: number): number {
   if (value <= 0) return 1;
@@ -98,9 +49,6 @@ export function niceMax(value: number): number {
   for (const factor of [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 10]) if (factor * step >= value) return factor * step;
   return 10 * step;
 }
-
-/** Cell count per range: about 30–48 squares, each a whole number of minutes. */
-export const mapCells: Record<"1h" | "6h" | "24h", number> = { "1h": 30, "6h": 36, "24h": 48 };
 
 /** Three-point rolling median: drops one-bucket spikes so the overview reads as trends. The hover keeps raw values. */
 export function smoothLine(points: LinePoint[]): LinePoint[] {

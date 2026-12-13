@@ -43,6 +43,23 @@ const line = computed(() => {
 });
 const outside = computed(() => props.band ? props.points.filter((point) => point.value > props.band!.high && (props.marker === undefined || point.time >= props.marker)) : []);
 const shownMarkers = computed(() => (props.markers ?? []).filter((item) => item.time >= props.start && item.time <= props.end));
+// Releases closer than a label's width share one line, so their labels never overlap.
+const MARKER_GAP = 90;
+const drawnMarkers = computed(() => {
+  const groups: Array<{ time: number; labels: string[] }> = [];
+  for (const item of [...shownMarkers.value].sort((a, b) => a.time - b.time)) {
+    const last = groups[groups.length - 1];
+    if (last && x(item.time) - x(last.time) < MARKER_GAP) last.labels.push(item.label);
+    else groups.push({ time: item.time, labels: [item.label] });
+  }
+  return groups.map((group) => {
+    const at = x(group.time);
+    const label = group.labels.length > 1 ? `${group.labels[0]} +${group.labels.length - 1}` : group.labels[0];
+    // Near the right edge the label sits left of its line.
+    const flip = at > width - pad.right - 140;
+    return { key: `${group.time}-${group.labels.join("|")}`, at, label, textX: flip ? at - 6 : at + 6, anchor: flip ? "end" : "start" };
+  });
+});
 const ticks = computed(() => [0, 0.5, 1].map((fraction) => maxValue.value * fraction));
 const timeTicks = computed(() => [0, 0.25, 0.5, 0.75, 1].map((fraction) => props.start + (props.end - props.start) * fraction));
 const summary = computed(() => {
@@ -88,7 +105,7 @@ const copy = defineCopy({
       </g>
       <rect v-if="band" class="chart-band" :x="pad.left" :width="plotW" :y="y(band.high)" :height="Math.max(2, y(band.low) - y(band.high))" />
       <g v-if="marker !== undefined" class="chart-marker"><line :x1="x(marker)" :x2="x(marker)" :y1="pad.top" :y2="pad.top + plotH" /><text :x="x(marker) + 6" :y="pad.top + 12">{{ copy().started }}</text></g>
-      <g v-for="item in shownMarkers" :key="`${item.time}-${item.label}`" class="chart-release" aria-hidden="true"><line :x1="x(item.time)" :x2="x(item.time)" :y1="pad.top" :y2="pad.top + plotH" /><text :x="x(item.time) + 6" :y="pad.top + plotH - 6">{{ item.label }}</text></g>
+      <g v-for="item in drawnMarkers" :key="item.key" class="chart-release" aria-hidden="true"><line :x1="item.at" :x2="item.at" :y1="pad.top" :y2="pad.top + plotH" /><text :x="item.textX" :y="pad.top + plotH - 6" :text-anchor="item.anchor">{{ item.label }}</text></g>
       <path class="chart-line" :d="line" />
       <circle v-for="point in outside" :key="point.time" class="chart-outside" :cx="x(point.time)" :cy="y(point.value)" r="4" />
     </svg>

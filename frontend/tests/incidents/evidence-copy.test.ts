@@ -69,6 +69,9 @@ describe("incident page placement", () => {
     const chart = source("components/dashboard/MetricChart.vue");
     expect(chart).toContain("markers?: ChartMarker[]");
     expect(chart).toContain("Grafikte işaretli sürümler");
+    // Releases close together share one line and one label.
+    expect(chart).toContain('v-for="item in drawnMarkers"');
+    expect(chart).toMatch(/\+\$\{group\.labels\.length - 1\}/);
     expect(source("components/dashboard/IncidentMetricPanel.vue")).toContain(':markers="releaseMarkers"');
   });
 

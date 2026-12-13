@@ -34,7 +34,7 @@ updated: 2026-12-12 16:45
 |---|---|---|
 | AC1-AC8 | `auto:test` | `tests/incidents/test_incident_page_evidence.py` (10 tests), `frontend/tests/incidents/evidence-copy.test.ts`, `incident-timeline.test.ts` |
 | AC9 | `auto:check` | 2026-12-12: `vue-tsc` OK, `vitest` 51 files / 228 tests, backend 446 tests OK |
-| AC10 | `manual:ui` | 2026-12-12, api rebuilt from this branch: payments-api incident in light Turkish and dark English. Releases block hidden (no release), "Ne oldu" timeline in plain sentences, "Ne farklı" shows the nothing-stands-out sentence (demo records all carry release `demo` and one record type, checked in the api shell), "Benzer geçmiş olaylar" lists 3 earlier payments-api incidents and each link opens that incident. A row-producing release incident was not seeded. |
+| AC10 | `manual:ui` | 2026-12-12, api rebuilt from this branch: payments-api incident in light Turkish and dark English. Releases block hidden (no release), "Ne oldu" timeline in plain sentences, "Ne farklı" shows the nothing-stands-out sentence (demo records all carry release `demo` and one record type, checked in the api shell), "Benzer geçmiş olaylar" lists 3 earlier payments-api incidents and each link opens that incident. Release check 2026-12-12 22:26-22:41: payments-api redeployed as v2.1.0 with a 10-minute slowdown, incident 22:30 shows "v2.1.0 sürümünün payı yüzde 93, olaydan önceki tüm isteklerde yüzde 0" first, release line on the chart, in dark English and light Turkish. Two releases seconds apart overlapped their chart labels, fixed by grouping nearby lines ("payments-api v2.1.0 +1"). Demo stack restored afterwards. |
 
 - [x] Record every automatic command result.
 - [ ] Confirm the commit trailer uses `Spec: incident-page-evidence`.

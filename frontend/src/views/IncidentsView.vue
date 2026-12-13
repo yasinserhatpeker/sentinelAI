@@ -20,6 +20,12 @@ import { useWorkspaceStore } from "../stores/workspace";
 
 const route = useRoute();
 const router = useRouter();
+// A notification link carries ?kaynak=bildirim once; the detail focuses its action, then the mark leaves the address.
+function dropNotificationMark() {
+  if (route.query.kaynak === undefined) return;
+  const { kaynak: _kaynak, ...query } = route.query;
+  void router.replace({ query });
+}
 const incidents = useIncidentsStore();
 const overview = useOverviewStore();
 const incidentId = computed(() => (typeof route.params.id === "string" ? route.params.id : ""));
@@ -170,6 +176,8 @@ watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status]
     @bulk-status="bulkStatus"
     @set-owner="setOwner"
     @close="router.push({ name: 'incidents' })"
+    :from-notification="route.query.kaynak === 'bildirim'"
+    @notification-handled="dropNotificationMark"
   />
   <p v-if="incidents.error && !missing" class="dash-notice dash-notice--error" role="alert">{{ errorText(incidents.error) }}</p>
 </template>

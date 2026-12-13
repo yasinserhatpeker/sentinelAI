@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from sentinel.faults.orchestration import RECOVERY_SECONDS, materialize_ground_truth, recover_expired_experiments, repeat_experiment, start_experiment, stop_experiment
 from sentinel.models import FaultExperiment, GroundTruthWindow
+from sentinel.tests.helpers import seed_demo_fault_targets
 
 
 class FaultExperimentTests(TestCase):
@@ -14,6 +15,7 @@ class FaultExperimentTests(TestCase):
         user_model = get_user_model()
         self.admin = user_model.objects.create_user(username="fault-admin", password="unused", is_superuser=True, is_staff=True)
         self.user = user_model.objects.create_user(username="fault-user", password="unused")
+        seed_demo_fault_targets()
 
     @patch("sentinel.faults.orchestration._send_control", return_value={"status": "active"})
     def test_super_admin_starts_bounded_local_experiment(self, send_control) -> None:
@@ -39,7 +41,7 @@ class FaultExperimentTests(TestCase):
             start_experiment(actor=self.user, service="orders-api", fault_type=FaultExperiment.FaultType.ERROR_BURST, duration_seconds=60, parameters={"error_probability": 0.5}, seed=1)
         with self.assertRaisesMessage(ValueError, "fault_delay_out_of_range"):
             start_experiment(actor=self.admin, service="orders-api", fault_type=FaultExperiment.FaultType.HIGH_LATENCY, duration_seconds=60, parameters={"delay_ms": 6000}, seed=1)
-        with self.assertRaisesMessage(ValueError, "queue_backlog_requires_reporting_worker"):
+        with self.assertRaisesMessage(ValueError, "fault_type_not_supported_by_service"):
             start_experiment(actor=self.admin, service="orders-api", fault_type=FaultExperiment.FaultType.QUEUE_BACKLOG, duration_seconds=60, parameters={"delay_ms": 1000}, seed=1)
 
     @patch("sentinel.faults.orchestration._send_control", return_value={"status": "active"})
@@ -187,6 +189,40 @@ class FaultExperimentTests(TestCase):
         self.assertEqual(recover_expired_experiments(now=experiment.started_at + timedelta(seconds=10)), 0)
         experiment.refresh_from_db()
         self.assertEqual(experiment.status, FaultExperiment.Status.ACTIVE)
+
+    @patch("sentinel.faults.orchestration._send_control")
+    def test_watchdog_continues_when_one_expired_stop_fails(self, send_control) -> None:
+        def control(service, payload):
+            if service == "payments-api":
+                raise RuntimeError("fault_control_unavailable")
+            return {"status": "ok"}
+
+        send_control.side_effect = control
+        now = timezone.now()
+
+        def create(service, **fields):
+            return FaultExperiment.objects.create(
+                environment="local", service=service, fault_type=FaultExperiment.FaultType.HIGH_LATENCY,
+                parameters={"delay_ms": 500}, duration_seconds=60, seed=1, created_by=self.admin, **fields,
+            )
+
+        unreachable = create("payments-api", status=FaultExperiment.Status.ACTIVE, started_at=now - timedelta(minutes=2), expires_at=now - timedelta(minutes=1))
+        reachable = create("orders-api", status=FaultExperiment.Status.ACTIVE, started_at=now - timedelta(minutes=2), expires_at=now - timedelta(minutes=1))
+        recovered = create(
+            "notifications-api", status=FaultExperiment.Status.RECOVERING, started_at=now - timedelta(minutes=10),
+            expires_at=now - timedelta(minutes=9), stopped_at=now - timedelta(minutes=9), recovery_until=now - timedelta(minutes=7),
+        )
+
+        with self.assertLogs("sentinel.faults.orchestration", level="WARNING") as logs:
+            changed = recover_expired_experiments(now=now)
+
+        self.assertEqual(changed, 2)
+        for experiment in (unreachable, reachable, recovered):
+            experiment.refresh_from_db()
+        self.assertEqual(unreachable.status, FaultExperiment.Status.ACTIVE)
+        self.assertEqual(reachable.status, FaultExperiment.Status.RECOVERING)
+        self.assertEqual(recovered.status, FaultExperiment.Status.COMPLETED)
+        self.assertEqual(logs.output, [f"WARNING:sentinel.faults.orchestration:fault_watchdog_stop_failed experiment_id={unreachable.pk} error=fault_control_unavailable"])
 
     @patch("sentinel.faults.orchestration._send_control", return_value={"status": "ok"})
     def test_repeat_reuses_parameters_and_seed(self, _send_control) -> None:

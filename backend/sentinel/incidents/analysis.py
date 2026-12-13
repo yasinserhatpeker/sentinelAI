@@ -15,7 +15,8 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from .correlation import DEPENDENCIES, FEATURE_WINDOW
+from ..workspaces.service_map import dependency_graph
+from .correlation import FEATURE_WINDOW
 from ..detection.baseline import MedianMadDetector
 from ..models import DeploymentEvent, Incident, IncidentAnalysis, TechnicalEvidence, TelemetryEvent, TelemetryFeature
 
@@ -56,7 +57,8 @@ def persist_deployments(events: list[dict]) -> tuple[int, int]:
 def incident_deployments(incident: Incident, services: list[str]) -> list[dict]:
     """Releases of member services and their direct dependencies near the incident start."""
 
-    dependencies = sorted({item for service in services for item in DEPENDENCIES.get(service, ())} - set(services))
+    graph = dependency_graph(incident.workspace)
+    dependencies = sorted({item for service in services for item in graph.get(service, ())} - set(services))
     rows = DeploymentEvent.objects.filter(
         environment=incident.environment, service__in=[*services, *dependencies],
         # last_seen_at is the start of the last anomalous window, so its five minutes count too.
@@ -166,8 +168,12 @@ def analysis_outdated(analysis, incident: Incident) -> bool:
     return bool(context.get("services")) and bool(current - set(context["services"]))
 
 
-def build_incident_context(incident: Incident) -> dict:
-    """Only allowlisted numeric metrics and technical metadata leave this boundary."""
+def decision_context(incident: Incident) -> tuple[list[str], dict, list[dict], list[str]]:
+    """Member services, onset minutes, decision rows with their deviations, and their evidence IDs.
+
+    Reads only detection decisions and feature windows, which outlive raw telemetry, so it also
+    works for old incidents (spec incident-page-evidence, similar incidents).
+    """
 
     memberships = list(
         incident.memberships.select_related("decision__feature")
@@ -200,6 +206,14 @@ def build_incident_context(incident: Incident) -> dict:
             "minutes_from_start": minutes,
             "deviations": deviations,
         })
+    return services, onset, decisions, evidence_ids
+
+
+def build_incident_context(incident: Incident) -> dict:
+    """Only allowlisted numeric metrics and technical metadata leave this boundary."""
+
+    services, onset, decisions, evidence_ids = decision_context(incident)
+    graph = dependency_graph(incident.workspace)
 
     technical = []
     deployment_references = []
@@ -289,7 +303,7 @@ def build_incident_context(incident: Incident) -> dict:
         "decisions": decisions, "technical_evidence": technical,
         "membership_count": incident.memberships.count(),
         "onset_minutes": dict(sorted(onset.items(), key=lambda item: (item[1], item[0]))),
-        "calls": [[caller, callee] for caller in services for callee in sorted(DEPENDENCIES.get(caller, ())) if callee in services],
+        "calls": [[caller, callee] for caller in services for callee in sorted(graph.get(caller, ())) if callee in services],
         "deployment_references": deployment_references, "deployments": deployments,
         "availability": {
             "metrics": bool(decisions),
@@ -583,9 +597,9 @@ REASONING_INSTRUCTION = (
     "ID of root_service. "
     "Base next_steps on root_service's own changes first, using these checks: latency: the service's own slow "
     "endpoints and the calls it makes; database query time: slow queries and the connection pool; queue depth or "
-    "oldest message age: worker health and consumer count; failed tasks: the task error logs; memory: memory growth "
-    "and recent restarts; CPU: busy code paths and request volume; error rate: error logs and the latest release; "
-    "traffic: callers and load balancer. Then name, in one step, which callers felt the effect. "
+    "oldest message age: worker health and consumer count; failed tasks: which tasks fail and the latest release; memory: "
+    "memory growth and recent restarts; CPU: busy code paths and request volume; error rate: which endpoints fail and "
+    "the latest release; traffic: which caller or client sends the extra requests. Then name, in one step, which callers felt the effect. "
     "Only name services from the services list, and do not suggest a check for a change no evidence shows. "
 )
 

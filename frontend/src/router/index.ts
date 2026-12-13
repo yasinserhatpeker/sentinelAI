@@ -1,7 +1,9 @@
 import type { Pinia } from "pinia";
 import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
 
+import { landingPath } from "../onboarding/first-run";
 import { useSessionStore } from "../stores/session";
+import { useWorkspaceStore } from "../stores/workspace";
 import { anomaliesRedirect, dashboardHome, invitationRedirect, resolveAccess } from "./access";
 
 declare module "vue-router" {
@@ -9,7 +11,7 @@ declare module "vue-router" {
     requiresAuth?: boolean;
     redirectIfAuthenticated?: boolean;
     title?: string;
-    nav?: "home" | "overview" | "service" | "incidents" | "experiments" | "setup" | "team" | "history";
+    nav?: "home" | "overview" | "service" | "incidents" | "notifications" | "experiments" | "setup" | "team" | "history" | "settings" | "profile";
   }
 }
 
@@ -22,8 +24,8 @@ const routes: RouteRecordRaw[] = [
   { path: "/app", redirect: dashboardHome },
   {
     path: "/panel",
+    name: "panel",
     component: () => import("../views/DashboardLayout.vue"),
-    redirect: dashboardHome,
     meta: { requiresAuth: true },
     children: [
       { path: "/ana-sayfa", name: "home", component: () => import("../views/HomeView.vue"), meta: { title: "Ana sayfa", nav: "home" } },
@@ -33,6 +35,9 @@ const routes: RouteRecordRaw[] = [
       { path: "/deneyler", name: "experiments", component: () => import("../views/ExperimentsView.vue"), meta: { title: "Deneyler", nav: "experiments" } },
       { path: "/kurulum", name: "setup", component: () => import("../views/SetupView.vue"), meta: { title: "Kurulum", nav: "setup" } },
       { path: "/ekip", name: "team", component: () => import("../views/TeamView.vue"), meta: { title: "Ekip", nav: "team" } },
+      { path: "/bildirimler", name: "notifications", component: () => import("../views/NotificationsView.vue"), meta: { title: "Bildirimler", nav: "notifications" } },
+      { path: "/ayarlar", name: "settings", component: () => import("../views/SettingsView.vue"), meta: { title: "Ayarlar", nav: "settings" } },
+      { path: "/profil", name: "profile", component: () => import("../views/ProfileView.vue"), meta: { title: "Profil", nav: "profile" } },
       { path: "/gecmis", name: "history", component: () => import("../views/HistoryView.vue"), meta: { nav: "history" } },
       // An invitation link; the token is in the fragment and is read once by the page.
       { path: "/katil", name: "join", component: () => import("../views/JoinView.vue"), meta: { title: "Davet" } },
@@ -65,7 +70,12 @@ export function createAppRouter(pinia: Pinia) {
     const session = useSessionStore(pinia);
     if (requiresAuth) session.beginRestore();
     const authenticated = await session.restore();
-    return resolveAccess({ fullPath: to.fullPath, requiresAuth, redirectIfAuthenticated, next: to.query.next }, authenticated);
+    const decision = resolveAccess({ fullPath: to.fullPath, requiresAuth, redirectIfAuthenticated, next: to.query.next }, authenticated);
+    if (decision !== true || to.name !== "panel") return decision;
+    // The bare dashboard address: an empty project opens on setup, any other on the overview.
+    const workspace = useWorkspaceStore(pinia);
+    await workspace.load();
+    return { path: landingPath(workspace.current), replace: true };
   });
   // The auth transition screen stays up until the page it was waiting for is shown.
   router.afterEach((to) => {

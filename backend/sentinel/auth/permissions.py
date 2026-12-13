@@ -36,6 +36,14 @@ class IsDeveloperOrMachine(permissions.BasePermission):
         )
 
 
+class IsWorkspaceKey(permissions.BasePermission):
+    """Only a workspace ingestion key; never a demo token, a session or a JWT."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        return isinstance(user, DemoServicePrincipal) and user.name == WORKSPACE_KEY_PRINCIPAL
+
+
 class IsOtlpCollector(permissions.BasePermission):
     def has_permission(self, request, view):
         user = request.user
@@ -56,6 +64,9 @@ ACTIONS: dict[str, frozenset[str]] = {
     "audit.read": frozenset({OWNER, ADMIN}),
     "audit.export": frozenset({OWNER}),
     "audit.set_retention": frozenset({OWNER}),
+    "service_map.manage": frozenset({OWNER, ADMIN}),
+    "notifications.manage": frozenset({OWNER, ADMIN}),
+    "sso.manage": frozenset({OWNER}),
 }
 
 

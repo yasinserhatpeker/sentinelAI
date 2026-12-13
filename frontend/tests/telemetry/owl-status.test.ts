@@ -8,13 +8,13 @@ const overview = (services: OverviewService[], open_incidents = 0) => ({ service
 
 describe("owlStatus", () => {
   it("never claims health while loading or after a failed request", () => {
-    expect(owlStatus({ overview: null, loading: true, error: "" })).toEqual({ tone: "unknown", sentence: "Servisleri kontrol ediyorum…" });
+    expect(owlStatus({ overview: null, loading: true, error: "" })).toEqual({ tone: "unknown", sentence: "Servisler kontrol ediliyor…" });
     expect(owlStatus({ overview: overview([service("a", "healthy")]), loading: false, error: "request_failed" }).tone).toBe("unknown");
   });
 
   it("says all is well only when every service is healthy", () => {
     expect(owlStatus({ overview: overview([service("a", "healthy"), service("b", "healthy")]), loading: false, error: "" }))
-      .toEqual({ tone: "calm", sentence: "Her şey yolunda: 2 servisin hepsi normal ritminde çalışıyor." });
+      .toEqual({ tone: "calm", sentence: "2 servisin hepsi normal çalışıyor." });
   });
 
   it("puts open incidents before degraded services", () => {
@@ -24,7 +24,7 @@ describe("owlStatus", () => {
 
   it("names degraded services without incidents", () => {
     expect(owlStatus({ overview: overview([service("a", "degraded"), service("b", "degraded"), service("c", "healthy")]), loading: false, error: "" }).sentence)
-      .toBe("a ve b servislerinde olağan dışı bir değişim var. Diğer servisler normal ritminde.");
+      .toBe("a ve b servislerinde olağan dışı bir değişim var. Diğer servisler normal çalışıyor.");
   });
 
   it("distinguishes all-silent from partly silent systems", () => {

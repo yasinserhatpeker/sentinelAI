@@ -94,6 +94,14 @@ CELERY_BEAT_SCHEDULE = {
         "task": "sentinel.tasks.purge_expired_audit_entries",
         "schedule": 86400.0,
     },
+    "purge-expired-session-tokens": {
+        "task": "sentinel.tasks.purge_expired_session_tokens",
+        "schedule": 86400.0,
+    },
+    "purge-old-notifications": {
+        "task": "sentinel.tasks.purge_old_notifications",
+        "schedule": 86400.0,
+    },
     "recover-expired-fault-experiments": {
         "task": "sentinel.tasks.recover_expired_fault_experiments",
         "schedule": 30.0,
@@ -104,6 +112,10 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "EXCEPTION_HANDLER": "sentinel.common.exceptions.demo_exception_handler",
+    # JSON only: no endpoint accepts form posts or file uploads (customer data boundary).
+    # OTLP views read their protobuf body directly.
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }
 AUTHENTICATION_BACKENDS = ["sentinel.auth.backends.UsernameOrEmailBackend"]
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.BCryptSHA256PasswordHasher"]
@@ -124,6 +136,23 @@ CSRF_TRUSTED_ORIGINS = ["http://localhost:5174", "http://127.0.0.1:5174"]
 # OTLP/HTTP ingestion from an OpenTelemetry Collector (spec otlp-ingestion). Empty or
 # shorter than 32 characters keeps the endpoint disabled (503).
 OTLP_INGEST_KEY = os.environ.get("SENTINEL_OTLP_INGEST_KEY", "")
+# Signs fault-control requests to the demo system (spec demo-services-decoupling); the demo
+# repository holds the same value. Empty or shorter than 32 characters disables experiments.
+FAULT_CONTROL_SECRET = os.environ.get("SENTINEL_FAULT_CONTROL_SECRET", "")
+# Fault targets must be on the local Docker network or this machine unless explicitly allowed.
+FAULT_TARGET_ALLOW_REMOTE = os.environ.get("SENTINEL_FAULT_TARGET_ALLOW_REMOTE", "").lower() == "true"
+# Incident notifications (spec incident-notifications). Webhook URLs are encrypted with
+# NOTIFICATION_KEY (Fernet; comma-separated for rotation, newest first). Without it no
+# channel can be added. NOTIFICATIONS_ENABLED=false stops all sending; the inbox still fills.
+NOTIFICATION_KEY = os.environ.get("SENTINEL_NOTIFICATION_KEY", "")
+NOTIFICATIONS_ENABLED = os.environ.get("SENTINEL_NOTIFICATIONS_ENABLED", "true").lower() != "false"
+# Single sign-on (spec oidc-single-sign-on). Client secrets are encrypted with SSO_KEY (Fernet;
+# comma-separated for rotation). Without it SSO can't be configured or used; local sign-in is
+# unaffected. ALLOW_PRIVATE_ISSUER lets a local Keycloak be used for testing.
+SSO_KEY = os.environ.get("SENTINEL_SSO_KEY", "")
+SSO_ALLOW_PRIVATE_ISSUER = os.environ.get("SENTINEL_SSO_ALLOW_PRIVATE_ISSUER", "").lower() == "true"
+# The dashboard address used in message links and as the SSO redirect origin.
+PUBLIC_URL = os.environ.get("SENTINEL_PUBLIC_URL", "http://localhost:5174").rstrip("/")
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False
 SESSION_COOKIE_SECURE = not DEBUG

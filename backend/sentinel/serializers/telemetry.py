@@ -73,3 +73,28 @@ class TelemetrySeriesQuerySerializer(serializers.Serializer):
         if (end - start) / timedelta(minutes=SERIES_BUCKETS[attrs["bucket"]]) > SERIES_MAX_POINTS:
             raise serializers.ValidationError("telemetry_series_too_many_buckets")
         return attrs
+
+
+class ServiceReleasesQuerySerializer(serializers.Serializer):
+    """`releases.v1`: one service in one environment; the 7-day lookback is fixed server-side."""
+
+    environment = EnvironmentField()
+    service = serializers.RegexField(r"^[a-z][a-z0-9_.-]{0,95}$")
+
+
+class ServiceChecksQuerySerializer(TelemetryServiceQuerySerializer):
+    """`checks.v1`: one service, one window of at most 24 hours."""
+
+    service = serializers.RegexField(r"^[a-z][a-z0-9_.-]{0,95}$")
+    start = serializers.DateTimeField()
+    end = serializers.DateTimeField()
+
+    def validate(self, attrs):
+        start, end = attrs["start"], attrs["end"]
+        if timezone.is_naive(start) or timezone.is_naive(end):
+            raise serializers.ValidationError("telemetry_range_must_be_utc_aware")
+        if end <= start:
+            raise serializers.ValidationError("telemetry_range_invalid")
+        if end - start > timedelta(hours=24):
+            raise serializers.ValidationError("telemetry_range_exceeds_maximum")
+        return attrs

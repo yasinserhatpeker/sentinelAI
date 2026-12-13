@@ -82,7 +82,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   }
 
   /** Switching reloads the dashboard so no store keeps the previous project's data. */
-  function select(slug: string, path = "/genel-durum") {
+  function select(slug: string, path = "/panel") {
     if (slug === current.value?.slug) return;
     setSelectedWorkspace(slug === "demo" ? "" : slug);
     window.location.assign(path);

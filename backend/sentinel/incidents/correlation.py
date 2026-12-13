@@ -25,7 +25,9 @@ from datetime import timedelta
 from django.db import connection, transaction
 from django.utils import timezone
 
+from ..workspaces.service_map import dependency_graph
 from ..models import DetectionDecision, Incident, IncidentMembership, IncidentTimelineEvent
+from ..notifications import dispatch as notifications
 from ..workspaces.scope import current_workspace_id
 
 CORRELATION_WINDOW = timedelta(minutes=15)
@@ -41,19 +43,16 @@ QUIET_WINDOWS_TO_RESOLVE = 3
 AUTO_RESOLVE_RULE = "three_normal_windows"
 # Bounds the five-minute task; an incident without a quiet run in this time stays with the operator.
 QUIET_SEARCH_LIMIT = timedelta(hours=24)
-DEPENDENCIES = {
-    "orders-api": {"payments-api"},
-    "payments-api": {"inventory-api"},
-    "inventory-api": {"notifications-api"},
-    "notifications-api": {"reporting-worker"},
-    "reporting-worker": set(),
-}
 DETECTOR_PRIORITY = {"isolation_forest": 0, "static_threshold": 1, "median_mad": 2}
 SEVERITY_PRIORITY = {"normal": 0, "warning": 1, "critical": 2}
 
 
-def related_services(left: str, right: str) -> bool:
-    return left == right or right in DEPENDENCIES.get(left, set()) or left in DEPENDENCIES.get(right, set())
+def related_services(left: str, right: str, graph: dict[str, frozenset[str]] | None = None) -> bool:
+    """Same service, or one calls the other in the project's service map."""
+
+    if graph is None:
+        graph = dependency_graph()
+    return left == right or right in graph.get(left, ()) or left in graph.get(right, ())
 
 
 def _lock_environment(environment: str) -> None:
@@ -150,12 +149,13 @@ def _related_incident(decision: DetectionDecision) -> tuple[Incident | None, str
             decision__feature__window_start__lte=observed_at + CORRELATION_WINDOW,
         ).exists():
             return candidate, "same_service_within_15m"
+    graph = dependency_graph()
     for candidate in eligible:
         active = set(candidate.memberships.filter(
             decision__feature__window_start__gte=observed_at - DEPENDENCY_ACTIVE_WINDOW,
             decision__feature__window_start__lte=observed_at + FEATURE_WINDOW,
         ).values_list("decision__service", flat=True))
-        related = [service for service in active if related_services(decision.service, service)]
+        related = [service for service in active if related_services(decision.service, service, graph)]
         if any(_sustained(candidate, service, observed_at) for service in related):
             return candidate, "active_dependency"
     return None, ""
@@ -196,7 +196,7 @@ def _update_root(incident: Incident, occurred_at) -> None:
     )
 
 
-def _link(incident: Incident, decision: DetectionDecision, reason: str) -> None:
+def _link(incident: Incident, decision: DetectionDecision, reason: str, *, notify: bool = True) -> None:
     observed_at = decision.feature.window_start
     fields = []
     if observed_at > incident.last_seen_at:
@@ -208,6 +208,8 @@ def _link(incident: Incident, decision: DetectionDecision, reason: str) -> None:
     if SEVERITY_PRIORITY.get(decision.severity, 0) > SEVERITY_PRIORITY.get(incident.severity, 0):
         incident.severity = decision.severity
         fields.append("severity")
+        if notify:
+            notifications.emit(incident, "incident.severity_raised", decision.severity)
     if fields:
         incident.save(update_fields=[*fields, "updated_at"])
     IncidentMembership.objects.create(incident=incident, decision=decision, correlation_reason=reason)
@@ -252,7 +254,8 @@ def attach_decision(decision: DetectionDecision, *, confirmations=()) -> int:
             incident=incident, event_type="opened", occurred_at=decision.feature.window_start,
             details={"decision_id": str(decision.pk), "rule": "single_critical_window"},
         )
-        _link(incident, decision, "single_critical_window")
+        _link(incident, decision, "single_critical_window", notify=False)
+        notifications.emit(incident, "incident.opened")
         return 1
     first, second = sorted((confirmation, decision), key=lambda item: item.feature.window_start)
     incident = Incident.objects.create(
@@ -264,8 +267,10 @@ def attach_decision(decision: DetectionDecision, *, confirmations=()) -> int:
         incident=incident, event_type="opened", occurred_at=first.feature.window_start,
         details={"decision_id": str(first.pk), "confirmed_by": str(second.pk), "rule": "two_adjacent_windows"},
     )
-    _link(incident, first, "confirmed_two_windows")
-    _link(incident, second, "confirmed_two_windows")
+    # The opening message carries the severity after both links, so there is no separate raise.
+    _link(incident, first, "confirmed_two_windows", notify=False)
+    _link(incident, second, "confirmed_two_windows", notify=False)
+    notifications.emit(incident, "incident.opened")
     return 2
 
 
@@ -345,6 +350,7 @@ def _resolve_if_quiet(incident_id, now) -> int:
         incident=incident, event_type="auto_resolved", occurred_at=resolved_at, actor="system",
         details={"rule": AUTO_RESOLVE_RULE, "services": services, "windows": evidence},
     )
+    notifications.emit(incident, "incident.resolved")
     return 1
 
 
@@ -370,4 +376,6 @@ def transition_incident(incident: Incident, next_status: str, actor: str) -> Inc
         incident=incident, event_type="status_changed", occurred_at=timezone.now(),
         actor=actor[:96], details={"from": previous, "to": next_status},
     )
+    if next_status == Incident.Status.RESOLVED:
+        notifications.emit(incident, "incident.resolved")
     return incident

@@ -1,7 +1,10 @@
 import { stashInvitation } from "../workspace/invitation";
 
-/** Where a sign-in lands when no deep link was asked for. */
-export const dashboardHome = "/ana-sayfa";
+/**
+ * Where a sign-in lands when no deep link was asked for. The router turns it into the setup
+ * page for an empty project and the overview otherwise (spec first-run-onboarding).
+ */
+export const dashboardHome = "/panel";
 
 const dashboardPrefixes = ["/ana-sayfa", "/genel-durum", "/servisler", "/olaylar", "/deneyler", "/kurulum", "/ekip", "/gecmis", "/katil", "/anomaliler", "/rehber"];
 

@@ -5,8 +5,6 @@ from celery import shared_task
 from django.core.cache import cache
 from django.utils import timezone
 
-from .models import Order
-from .common.instrumentation import record_report_task_dequeued, record_report_task_failed
 from .telemetry_pipeline import (
     aggregate_minute,
     backfill_feature_windows,
@@ -43,27 +41,6 @@ def _for_each_workspace(work) -> int:
     return total
 
 
-@shared_task(bind=True, autoretry_for=(Order.DoesNotExist,), retry_backoff=True, max_retries=3)
-def generate_order_report(self, order_id: str) -> dict[str, str]:
-    """Create a deterministic local report marker; safe when delivered more than once."""
-
-    record_report_task_dequeued()
-    try:
-        cache_key = f"demo-report:{order_id}"
-        if cache.get(cache_key):
-            return {"order_id": order_id, "status": "already_ready"}
-
-        order = Order.objects.get(pk=order_id)
-        cache.set(cache_key, "ready", timeout=3600)
-        if order.status != Order.Status.REPORT_READY:
-            order.status = Order.Status.REPORT_READY
-            order.save(update_fields=("status", "updated_at"))
-        return {"order_id": order_id, "status": "ready"}
-    except Exception:
-        record_report_task_failed()
-        raise
-
-
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
 def aggregate_completed_telemetry_minute(self, window_start: str | None = None) -> int:
     """Aggregate a completed UTC minute; update-or-create makes retried windows safe."""
@@ -91,6 +68,17 @@ def purge_expired_audit_entries(self) -> int:
     from .audit import purge_expired_entries
 
     return purge_expired_entries()
+
+
+@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
+def purge_expired_session_tokens(self) -> int:
+    """Delete expired refresh-token records; their text is never stored."""
+
+    from django.utils import timezone
+
+    from .auth.token_storage import purge_expired_tokens
+
+    return purge_expired_tokens(timezone.now())
 
 
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
@@ -191,3 +179,36 @@ def recover_expired_fault_experiments(self) -> int:
     from .faults.orchestration import recover_expired_experiments
 
     return recover_expired_experiments()
+
+
+@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
+def fan_out_incident_event(self, incident_id: str, event: str, severity: str) -> int:
+    """Inbox entries and Slack/Teams deliveries for one incident change (safe to repeat)."""
+
+    from .notifications.dispatch import fan_out
+
+    deliveries = fan_out(incident_id, event, severity)
+    for delivery_id in deliveries:
+        deliver_notification.delay(delivery_id)
+    return len(deliveries)
+
+
+@shared_task(bind=True, max_retries=None)
+def deliver_notification(self, delivery_id: str, attempt: int = 0) -> None:
+    """Send one message; retries are scheduled by the dispatcher's backoff, not Celery's."""
+
+    from .notifications.dispatch import deliver
+
+    delay = deliver(delivery_id, attempt)
+    if delay is not None:
+        deliver_notification.apply_async((delivery_id, attempt + 1), countdown=delay)
+
+
+@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
+def purge_old_notifications(self) -> int:
+    """Delivery and inbox rows live 90 days."""
+
+    from .notifications.dispatch import purge_old
+
+    deliveries, inbox = purge_old()
+    return deliveries + inbox

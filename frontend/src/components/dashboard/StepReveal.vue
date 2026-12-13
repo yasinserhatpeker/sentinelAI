@@ -41,17 +41,17 @@ const visible = computed(() => {
 <template>
   <ol class="step-reveal">
     <li v-for="(step, index) in steps" :key="index" :class="{ 'is-hidden': !visible[index]?.started }">
-      <span class="step-n" aria-hidden="true">{{ index + 1 }}</span>
       <span>{{ visible[index]?.text }}<i v-if="visible[index]?.started && !visible[index]?.done" class="step-caret" aria-hidden="true" /><span class="step-rest">{{ visible[index]?.rest }}</span></span>
     </li>
   </ol>
 </template>
 
 <style scoped>
-.step-reveal { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.step-reveal li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; line-height: 1.55; transition: opacity 200ms ease; }
+/* A plain list between hairlines; the order is in the markup, not in numbered circles. */
+.step-reveal { display: grid; margin: 0; padding: 0; list-style: none; }
+.step-reveal li { padding: 10px 0; border-bottom: 1px solid var(--color-line); line-height: 1.55; transition: opacity 200ms ease; }
+.step-reveal li:first-child { padding-top: 0; }
 .step-reveal li.is-hidden { opacity: 0; }
-.step-n { display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: rgba(127, 178, 229, .18); color: #cfe2f6; font-size: 13px; font-weight: 700; }
 .step-rest { color: transparent; }
-.step-caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px; background: #7fb2e5; animation: dash-pulse .6s steps(2) infinite; }
+.step-caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px; background: var(--color-heading); animation: dash-pulse .6s steps(2) infinite; }
 </style>

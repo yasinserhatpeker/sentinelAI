@@ -1,5 +1,8 @@
 """Incident list, detail, status changes and advisory analysis."""
 
+import logging
+import time
+
 from django.db import transaction
 from django.db.models import Case, IntegerField, OuterRef, Q, Subquery, Value, When
 from rest_framework import status
@@ -13,6 +16,7 @@ from ..auth.permissions import IsDashboardUser, require
 from ..models import Incident, IncidentAnalysis, IncidentTimelineEvent
 from ..incidents.correlation import transition_incident
 from ..incidents.analysis import analysis_language, analysis_outdated, build_incident_context, llm_enabled, restore_aliases
+from ..incidents.comparison import incident_difference, similar_incidents
 from ..incidents.root_cause_engine import incident_finding
 from ..serializers.incidents import (
     IncidentActionSerializer,
@@ -31,6 +35,8 @@ def _incident_data(incident: Incident, *, detail: bool = False, language: str = 
         "started_at": incident.started_at, "last_seen_at": incident.last_seen_at,
         "resolved_at": incident.resolved_at, "correlation_version": incident.correlation_version,
         "anomaly_count": incident.memberships.count(),
+        # Additive: who is handling it (spec dashboard-saved-views-and-ownership).
+        "owner": {"id": incident.owner.pk, "name": incident.owner.get_full_name() or incident.owner.get_username()} if incident.owner_id else None,
     }
     if not detail:
         # Additive list field: latest analysis status, annotated by IncidentListView.
@@ -85,7 +91,11 @@ class IncidentListView(WorkspaceScopedView):
         )
         if scope["service"] != "*":
             incidents = incidents.filter(memberships__decision__service=scope["service"])
-        incidents = incidents.annotate(priority=Case(
+        if scope["owner"] == "me":
+            incidents = incidents.filter(owner=request.user)
+        elif scope["owner"] == "none":
+            incidents = incidents.filter(owner__isnull=True)
+        incidents = incidents.select_related("owner").annotate(priority=Case(
             When(status=Incident.Status.OPEN, then=Value(0)),
             When(status=Incident.Status.INVESTIGATING, then=Value(1)),
             default=Value(2), output_field=IntegerField(),
@@ -116,6 +126,31 @@ class IncidentDetailView(IncidentScopedView):
     def get(self, request, incident_id):
         incident = self.scoped_incident(request, incident_id)
         return Response({"schema_version": "incidents.v1", "incident": _incident_data(incident, detail=True, language=self.language)})
+
+
+logger = logging.getLogger(__name__)
+
+
+class IncidentDifferenceView(IncidentScopedView):
+    """What the incident's bad records have more of than before it (incident-difference.v1)."""
+
+    def get(self, request, incident_id):
+        incident = self.scoped_incident(request, incident_id)
+        started = time.monotonic()
+        data = incident_difference(incident)
+        logger.info("incident_difference_read", extra={"incident": str(incident.pk), "rows": len(data["rows"]), "ms": round((time.monotonic() - started) * 1000)})
+        return Response(data)
+
+
+class IncidentSimilarView(IncidentScopedView):
+    """Earlier incidents of the same kind and how they ended (incident-similar.v1)."""
+
+    def get(self, request, incident_id):
+        incident = self.scoped_incident(request, incident_id)
+        started = time.monotonic()
+        data = similar_incidents(incident)
+        logger.info("incident_similar_read", extra={"incident": str(incident.pk), "rows": len(data["incidents"]), "ms": round((time.monotonic() - started) * 1000)})
+        return Response(data)
 
 
 class IncidentStatusView(IncidentScopedView):

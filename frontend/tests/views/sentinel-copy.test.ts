@@ -16,12 +16,12 @@ const dashboardFiles = [
   ),
 ];
 
-// Operator-facing copy names the owl Sentinel; the brand mark "Sentinel<span>AI</span>" is the only "AI".
+// Operator-facing copy names the product Sentinel; the wordmark "SentinelAI" is the only "AI".
 describe("dashboard copy", () => {
   it("never says AI, yapay zeka or Isolation Forest", () => {
     for (const file of dashboardFiles) {
       const template = readFileSync(file, "utf8").split("<template>")[1]?.split("</template>\n\n<style")[0] ?? "";
-      const text = template.replace(/Sentinel<span>AI<\/span>/g, "Sentinel").replace(/aria-label="SentinelAI[^"]*"/g, "");
+      const text = template.replace(/<span class="wordmark">SentinelAI<\/span>/g, "Sentinel").replace(/aria-label="SentinelAI[^"]*"/g, "");
       expect(text, file).not.toMatch(/\bAI\b/);
       expect(text, file).not.toMatch(/yapay\s+zek/i);
       expect(text, file).not.toMatch(/Isolation Forest/i);
@@ -55,8 +55,10 @@ describe("plain setup wording", () => {
       entry.isDirectory() ? vueFiles(`${folder}/${entry.name}`) : entry.name.endsWith(".vue") ? [`${folder}/${entry.name}`] : [],
     );
 
-  it("names OpenTelemetry only in the connection FAQ and the Kurulum connection choices", () => {
-    const allowed: Record<string, number> = { "../components/public/LandingPage.vue": 2, "./SetupView.vue": 4 };
+  // landing-enterprise-redesign: the landing page also names it in the fact strip, the
+  // Enterprise plan's single sign-on line stays OpenID Connect, and the integrations list.
+  it("names OpenTelemetry only on the landing page and the Kurulum connection choices", () => {
+    const allowed: Record<string, number> = { "../components/public/LandingPage.vue": 5, "./SetupView.vue": 4 };
     for (const file of vueFiles("..")) {
       const relative = file.startsWith("../views/") ? `./${file.slice("../views/".length)}` : file;
       const count = (readFileSync(dir(file), "utf8").match(/OpenTelemetry/g) ?? []).length;
@@ -73,7 +75,7 @@ describe("public English copy", () => {
     return source.slice(start, source.indexOf("\n} as const;", start));
   };
   const strings = (block: string) => [...block.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((match) => match[1]!);
-  const files = ["../components/public/LandingPage.vue", "../components/public/LandingPreview.vue", "../components/public/SignupPage.vue"];
+  const files = ["../components/public/LandingPage.vue", "../components/public/SignupPage.vue"];
 
   it("has no semicolons, AI claims or British spellings", () => {
     for (const file of files) {

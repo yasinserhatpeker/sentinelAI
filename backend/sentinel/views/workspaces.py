@@ -10,7 +10,8 @@ from rest_framework.views import APIView
 
 from .. import audit
 from ..auth.permissions import IsDashboardUser, permissions_for, require, workspace_role
-from ..models import AUDIT_RETENTION_RANGE, PLAN_PROJECT_LIMIT, PLAN_RANK, IngestionKey, Workspace, WorkspaceMembership, WorkspaceService
+from ..models import AUDIT_RETENTION_RANGE, PLAN_PROJECT_LIMIT, PLAN_RANK, IngestionKey, NotificationChannel, NotificationPreference, UserNotification, Workspace, WorkspaceMembership, WorkspaceService
+from ..workspaces import service_map
 from ..workspaces.scope import DEMO_WORKSPACE_SLUG
 from ..workspaces.resolution import WorkspaceScopedView, memberships_for
 
@@ -18,6 +19,12 @@ class WorkspaceNameInvalid(APIException):
     status_code = status.HTTP_400_BAD_REQUEST
     default_detail = "workspace_name_invalid"
     default_code = "workspace_name_invalid"
+
+
+class ServiceMapRejected(APIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = "service_map_invalid"
+    default_code = "service_map_invalid"
 
 
 class ProjectLimitReached(APIException):
@@ -158,6 +165,8 @@ class CurrentWorkspaceResetView(WorkspaceScopedView):
             for key in keys:
                 key.revoke()
             cleared, _ = WorkspaceService.objects.filter(workspace=workspace).delete()
+            for model in (NotificationChannel, UserNotification, NotificationPreference):
+                model.objects.filter(workspace=workspace).delete()
             audit.record("workspace.reset", actor=request.user, workspace=workspace, target=workspace,
                          summary={"revoked_keys": len(keys), "cleared_services": cleared})
         logger.info("workspace_reset workspace=%s revoked_keys=%s cleared_services=%s user=%s",
@@ -274,3 +283,23 @@ class IngestionKeyRevokeView(WorkspaceScopedView):
                              summary={"prefix": key.prefix})
         logger.info("ingestion_key_revoked workspace=%s prefix=%s user=%s", request.workspace.slug, key.prefix, request.user.pk)
         return Response({"schema_version": "ingestion-keys.v1", "key": _key_data(key)})
+
+
+class ServiceMapView(WorkspaceScopedView):
+    """A project's declared services and their dependencies; members read, owners and admins replace."""
+
+    def get(self, request):
+        return Response({"services": service_map.map_entries(request.workspace)})
+
+    def put(self, request):
+        require(request, "service_map.manage")
+        if request.workspace.slug == DEMO_WORKSPACE_SLUG and not request.user.is_superuser:
+            raise PermissionDenied("demo_workspace_readonly")
+        try:
+            with transaction.atomic():
+                counts = service_map.replace_service_map(request.workspace, request.data.get("services"))
+                audit.record("service_map.changed", actor=request.user, workspace=request.workspace,
+                             target=request.workspace, summary=counts)
+        except service_map.ServiceMapInvalid as error:
+            raise ServiceMapRejected(str(error)) from error
+        return Response({"services": service_map.map_entries(request.workspace)})

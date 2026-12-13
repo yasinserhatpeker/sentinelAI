@@ -1,23 +1,17 @@
 import { defineCopy, intlLocale } from "../i18n";
+import { useServiceMapStore } from "../stores/service-map";
 import type { RhythmBeat } from "./series";
 import type { OverviewService, SystemOverviewResponse } from "./types";
 
 const copy = defineCopy({
   tr: {
-    roles: {
-      "orders-api": "Siparişleri alır, ödemeye yollar",
-      "payments-api": "Ödemeyi onaylar, stoğa haber verir",
-      "inventory-api": "Stoğu ayırır ve düşer",
-      "notifications-api": "Sipariş bildirimlerini gönderir",
-      "reporting-worker": "Arka planda raporları hazırlar",
-    } as Record<string, string>,
-    deviating: "Sapma var", silent: "Veri gelmiyor", normal: "Normal",
+    deviating: "Sapma var", silent: "Veri gelmiyor", normal: "Normal", recovering: "Normale döndü, olay açık",
     fault: "Kontrollü deney çalışıyor",
     lastReading: (at: string) => `Son ölçüm ${at}`,
     noReading: "Henüz ölçüm gelmedi",
     moreErrors: "Hatalar her zamankinden fazla",
     different: "Her zamankinden farklı davranıyor",
-    calm: "Sakin, her zamanki ritminde",
+    calm: "Her zamanki gibi çalışıyor", recoveringNote: "Ölçümler normale döndü ama olay hâlâ açık",
     less: "Her zamankinden az", more: "Her zamankinden fazla", usual: "Her zamanki gibi",
     risingAt: (service: string) => `${service}'de artış`,
     noRise: "Artış yok",
@@ -25,20 +19,13 @@ const copy = defineCopy({
     traffic: "Trafik", errors: "Hatalar", latency: "Yanıt süresi", open: "Açık olay",
   },
   en: {
-    roles: {
-      "orders-api": "Takes orders and sends them to payment",
-      "payments-api": "Approves payments and tells inventory",
-      "inventory-api": "Reserves and reduces stock",
-      "notifications-api": "Sends order notifications",
-      "reporting-worker": "Prepares reports in the background",
-    },
-    deviating: "Deviating", silent: "No data", normal: "Normal",
+    deviating: "Deviating", silent: "No data", normal: "Normal", recovering: "Back to normal, incident open",
     fault: "Controlled experiment running",
     lastReading: (at: string) => `Last reading ${at}`,
     noReading: "No measurements yet",
     moreErrors: "More errors than usual",
     different: "Behaving differently than usual",
-    calm: "Calm, in its usual rhythm",
+    calm: "Working as usual", recoveringNote: "Measurements are back to normal but the incident is still open",
     less: "Lower than usual", more: "Higher than usual", usual: "As usual",
     risingAt: (service: string) => `Rising on ${service}`,
     noRise: "No rise",
@@ -47,9 +34,9 @@ const copy = defineCopy({
   },
 });
 
-/** Fixed role lines for the five local demo services; unknown services get none. */
+/** What a service does, from the project's declared service map; none when it has no entry. */
 export function serviceRole(service: string): string | null {
-  return copy().roles[service] ?? null;
+  return useServiceMapStore().description(service);
 }
 
 export type GlyphKind = "normal" | "slow" | "silent";
@@ -64,6 +51,7 @@ export const GLYPHS: Record<GlyphKind, { path: string; dashed: boolean }> = {
 export function serviceGlyph(status: OverviewService["status"]): { kind: GlyphKind; label: string } {
   if (status === "degraded") return { kind: "slow", label: copy().deviating };
   if (status === "unknown") return { kind: "silent", label: copy().silent };
+  if (status === "recovering") return { kind: "normal", label: copy().recovering };
   return { kind: "normal", label: copy().normal };
 }
 
@@ -75,6 +63,7 @@ export function serviceNote(service: OverviewService, silent: boolean): string {
   if (service.fault) return t.fault;
   if (service.status === "unknown" || silent) return service.last_window ? t.lastReading(clock(service.last_window)) : t.noReading;
   if (service.status === "degraded") return (service.error_rate_percent ?? 0) >= 1 ? t.moreErrors : t.different;
+  if (service.status === "recovering") return t.recoveringNote;
   return t.calm;
 }
 

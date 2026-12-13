@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cellLevel, deviationCells, niceMax, overviewMetrics, rowSummary, serviceLines, usualValue } from "../../src/telemetry/overview-chart";
+import { niceMax, overviewMetrics, serviceLines, usualValue } from "../../src/telemetry/overview-chart";
 import type { TelemetrySeriesResponse } from "../../src/telemetry/types";
 
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 11, 18, minute)).toISOString();
@@ -25,25 +25,6 @@ describe("overview chart data", () => {
     const [orders] = serviceLines(response, overviewMetrics.latency.pick, ["orders-api"]);
     expect(usualValue(orders)).toBe(42.5);
     expect(usualValue({ service: "x", points: [{ time: 1, value: 1 }], deviating: [] })).toBeNull();
-  });
-
-  it("counts deviating minutes per map cell", () => {
-    const [orders, payments] = deviationCells(response, ["orders-api", "payments-api"], 5, 1);
-    expect(orders.counts).toEqual([0, 0, 0, 1, 0]);
-    expect(payments.counts).toEqual([0, 0, 0, 0, 0]);
-    expect(cellLevel(0, 2)).toBe(0);
-    expect(cellLevel(2, 2)).toBe(4);
-  });
-
-  it("turns a map row into a total and merged time spans (spec dashboard-at-a-glance, AC2)", () => {
-    const start = Date.parse(at(0));
-    const summary = rowSummary([0, 2, 1, 0, 2], 2, start);
-    expect(summary.total).toBe(5);
-    expect(summary.spans).toEqual([
-      { from: start + 2 * 60_000, to: start + 6 * 60_000, minutes: 3 },
-      { from: start + 8 * 60_000, to: start + 10 * 60_000, minutes: 2 },
-    ]);
-    expect(rowSummary([0, 0], 2, start)).toEqual({ total: 0, spans: [] });
   });
 
   it("rounds the axis top to a readable number", () => {

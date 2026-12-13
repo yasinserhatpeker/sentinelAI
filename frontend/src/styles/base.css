@@ -22,20 +22,13 @@
 /* Screen changes: the old screen fades out quickly underneath, then the new one fades
    in, so two screens are never readable at once. Buttons get a small press. */
 .page-stage { position: relative; }
-/* Base colour behind page transitions; App.vue sets data-stage to the destination screen. */
+/* Base colour behind each screen; App.vue sets data-stage to the current screen. */
 html[data-stage="light"] { background: #ffffff; }
 html[data-stage="dark"] { background: #0c0c0b; }
 html[data-stage="login"] { background: #1a1917; }
 .page { position: relative; min-width: 0; }
 .dash-page { display: grid; gap: 28px; }
-/* Stacking only while switching, so menus and dialogs keep their usual layers. */
-.page-enter-active { z-index: 1; }
-.page-leave-active { position: absolute; inset: 0 0 auto 0; z-index: 0; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .page-leave-active { transition: opacity 120ms ease-in; }
-  .page-leave-to { opacity: 0; }
-  .page-enter-active { transition: opacity 220ms cubic-bezier(.25, .1, .25, 1) 100ms; }
-  .page-enter-from { opacity: 0; }
   :where(button, a[class*="rounded-lg"]):not(:disabled):active { transform: scale(.985); }
 }
 

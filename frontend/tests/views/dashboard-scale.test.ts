@@ -110,6 +110,28 @@ describe("top bar", () => {
   });
 });
 
+describe("notification bell and folding menu", () => {
+  const layout = read(join(SRC, "views/DashboardLayout.vue"));
+  const bell = read(join(SRC, "components/dashboard/NotificationBell.vue"));
+
+  it("shows the unread count in the top bar and leads to the full page", () => {
+    expect(layout).toMatch(/dash-topbar-tools[\s\S]*<NotificationBell \/>/);
+    expect(bell).toContain("unreadBadge(notifications.unread)");
+    expect(bell).toContain("{ name: 'notifications' }");
+    // Bildirimler stays in the side menu.
+    expect(layout).toContain("item.nav === 'notifications' && notifications.unread");
+  });
+
+  it("folds the side menu to icons and keeps the names for screen readers and tooltips", () => {
+    expect(layout).toContain(":aria-expanded=\"!collapsed\"");
+    expect(layout).toContain('<span class="dash-nav-label">');
+    expect(layout).toContain(':title="collapsed ? navLabels()[item.nav] : undefined"');
+    const css = read(join(SRC, "styles/dashboard.css"));
+    expect(css).toMatch(/\.dash-shell--collapsed \.dash-nav-label \{ position: absolute; width: 1px;/);
+    expect(css).toMatch(/@media \(min-width: 821px\) \{\n  \.dash-shell--collapsed/);
+  });
+});
+
 describe("incident side panel and narrow screens (AC10)", () => {
   const workspace = readFileSync(join(SRC, "components/dashboard/IncidentWorkspace.vue"), "utf8");
   const view = readFileSync(join(SRC, "views/IncidentsView.vue"), "utf8");
@@ -132,5 +154,13 @@ describe("saved views (spec dashboard-saved-views-and-ownership)", () => {
     expect(bar).toMatch(/toasts\.success\(copy\(\)\.removed\);\n\s*emit\("removed"\);/);
     expect(workspace).toContain('@removed="clearFilters"');
     expect(workspace).toMatch(/function clearFilters\(\) \{\n\s*filters\.value = \{ \.\.\.NO_FILTERS \};/);
+  });
+});
+
+describe("no coloured edge stripes", () => {
+  it("keeps cards and notes free of thick coloured left borders", () => {
+    const sources = [...files.map((file) => [short(file), style(file)] as const), ["styles/dashboard.css", read(join(SRC, "styles/dashboard.css"))] as const];
+    const leftovers = sources.flatMap(([name, css]) => [...css.matchAll(/border-left(?:-width)?:\s*[2-9]px[^;]*/g)].map((match) => `${name}: ${match[0]}`));
+    expect(leftovers).toEqual([]);
   });
 });

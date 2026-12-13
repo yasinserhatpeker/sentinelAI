@@ -39,4 +39,6 @@ class UserProfile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sentinel_profile")
     language = models.CharField(max_length=2, choices=Language.choices, default=Language.TR)
     theme = models.CharField(max_length=8, choices=Theme.choices, default=Theme.LIGHT)
+    # When the person first finished or closed the dashboard tour (spec first-run-onboarding).
+    tour_seen_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)

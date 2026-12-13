@@ -323,7 +323,7 @@ const copy = defineCopy({
 
 <template>
   <section class="incidents" :aria-busy="busy">
-    <section class="incident-list" :aria-label="copy().list">
+    <section class="incident-list" data-tour="inc-list" :aria-label="copy().list">
       <div v-if="incidents.length" class="incident-filters" role="group" :aria-label="copy().filters">
         <span id="incident-service-label" class="sr-only">{{ copy().serviceFilter }}</span>
         <SelectMenu v-model="filters.service" :options="serviceOptions" labelledby="incident-service-label" />
@@ -395,7 +395,7 @@ const copy = defineCopy({
             </div>
           </div>
           <h2>{{ title }}</h2>
-          <nav class="incident-sections" :aria-label="copy().sections">
+          <nav class="incident-sections" data-tour="inc-steps" :aria-label="copy().sections">
             <button type="button" class="dash-link" @click="jump('deviation-title')">{{ copy().stepDeviation }}</button>
             <button type="button" class="dash-link" @click="jump('group-title')">{{ copy().stepIncident }}</button>
             <button type="button" class="dash-link" @click="jump('finding-title')">{{ copy().stepFirst }}</button>

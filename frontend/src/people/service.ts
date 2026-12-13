@@ -8,7 +8,7 @@ import type { IncidentDetailResponse } from "../incidents/types";
 export interface SavedViewFilter { v: 1; service: string; severity: "all" | "warning" | "critical"; tab: "all" | "open" | "investigating" | "resolved"; owner: "any" | "me" | "none" }
 export interface SavedView { id: string; name: string; filter: SavedViewFilter; created_at: string; updated_at: string }
 export interface OwnerCandidate { id: number; name: string; is_self: boolean }
-export interface Profile { schema_version: "profile.v1"; id: number; name: string; username: string; email: string; language: Locale; theme: "light" | "dark" }
+export interface Profile { schema_version: "profile.v1"; id: number; name: string; username: string; email: string; language: Locale; theme: "light" | "dark"; tour_seen_at?: string | null }
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 
@@ -26,4 +26,4 @@ export const setIncidentOwner = (token: string, id: string, owner: "me" | number
   request<IncidentDetailResponse>(`/api/incidents/v1/${id}/owner/`, token, json("PUT", { environment: activeEnvironment(), service: "*", language, owner }));
 
 export const getProfile = (token: string) => request<Profile>("/api/me/v1/profile/", token);
-export const saveProfile = (token: string, change: Partial<Pick<Profile, "name" | "language" | "theme">>) => request<Profile>("/api/me/v1/profile/", token, json("PATCH", change));
+export const saveProfile = (token: string, change: Partial<Pick<Profile, "name" | "language" | "theme">> & { tour_seen?: true }) => request<Profile>("/api/me/v1/profile/", token, json("PATCH", change));

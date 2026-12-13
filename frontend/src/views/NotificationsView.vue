@@ -120,7 +120,7 @@ onMounted(() => {
     <RouterLink class="dash-btn dash-btn--ghost" :to="{ name: 'settings' }">{{ words().settings }}</RouterLink>
     <button type="button" class="dash-btn dash-btn--secondary" :disabled="!notifications.unread" @click="markAll">{{ words().markAll }}</button>
   </Teleport>
-  <section class="inbox" aria-labelledby="inbox-title">
+  <section class="inbox" data-tour="notifications" aria-labelledby="inbox-title">
     <h2 id="inbox-title" class="sr-only">{{ words().show }}</h2>
     <SegmentedTabs :model-value="filter" :options="tabs" :label="words().show" @update:model-value="choose" />
     <p v-if="failed" class="dash-notice dash-notice--error" role="alert">{{ words().failed }}</p>

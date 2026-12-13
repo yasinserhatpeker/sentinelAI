@@ -7,15 +7,19 @@ import { greetingFor } from "../onboarding/greeting";
 import { usePeopleStore } from "../stores/people";
 import { useSessionStore } from "../stores/session";
 import { useTourStore } from "../stores/tour";
+import { useWorkspaceStore } from "../stores/workspace";
+import { needsSetup } from "../onboarding/first-run";
 
 const copy = defineCopy({
-  tr: { about: "SentinelAI hakkında", tour: "Turu başlat", toOverview: "Genel duruma git", flow: "Akış", screens: "Ekranlar", terms: "Terimler", notes: "Bilinmesi gerekenler" },
-  en: { about: "About SentinelAI", tour: "Start the tour", toOverview: "Go to overview", flow: "How it works", screens: "Screens", terms: "Terms", notes: "Good to know" },
+  tr: { about: "SentinelAI hakkında", tour: "Turu başlat", toOverview: "Genel duruma git", finishSetup: "Kurulumu tamamla", flow: "Akış", screens: "Ekranlar", terms: "Terimler", notes: "Bilinmesi gerekenler" },
+  en: { about: "About SentinelAI", tour: "Start the tour", toOverview: "Go to overview", finishSetup: "Finish setup", flow: "How it works", screens: "Screens", terms: "Terms", notes: "Good to know" },
 });
 const home = computed(() => homeCopy());
 const tour = useTourStore();
 const session = useSessionStore();
 const people = usePeopleStore();
+const workspace = useWorkspaceStore();
+const setupFirst = computed(() => needsSetup(workspace.current));
 // The name given at sign-up, not the e-mail address the account signs in with.
 const greetName = computed(() => people.profile?.name?.trim().split(/\s+/)[0] || (session.username.includes("@") ? "" : session.username));
 // Local-time greeting before Sentinel's sentence; refreshed each minute while the page is open.
@@ -29,7 +33,8 @@ onBeforeUnmount(() => window.clearInterval(clock));
 <template>
   <Teleport defer to="#dash-head-actions">
     <button type="button" class="dash-btn dash-btn--secondary" @click="tour.start()">{{ copy().tour }}</button>
-    <RouterLink class="dash-btn" to="/genel-durum">{{ copy().toOverview }}</RouterLink>
+    <RouterLink v-if="setupFirst" class="dash-btn" to="/kurulum">{{ copy().finishSetup }}</RouterLink>
+    <RouterLink v-else class="dash-btn" to="/genel-durum">{{ copy().toOverview }}</RouterLink>
   </Teleport>
 
   <section class="home-intro" :aria-label="copy().about">

@@ -1,12 +1,15 @@
 """Telemetry ingestion endpoints: direct envelope, OTLP and technical evidence."""
 
 import logging
+from datetime import timedelta
 
 from django.core.cache import cache
 from django.http import HttpResponse
 from google.rpc import status_pb2
 from django.db import transaction
+from django.db.models import Q
 from rest_framework import status
+from rest_framework.exceptions import Throttled
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -16,7 +19,7 @@ from ..auth.machine_auth import (
     OtlpIngestKeyAuthentication,
     WorkspaceIngestionKeyAuthentication,
 )
-from ..auth.permissions import IsDeveloperOrMachine, IsOtlpCollector
+from ..auth.permissions import IsDeveloperOrMachine, IsOtlpCollector, IsWorkspaceKey
 from ..ingestion import otlp as otlp_ingestion
 from ..incidents.analysis import persist_deployments, persist_technical_evidence
 from ..serializers.ingestion import (
@@ -147,6 +150,40 @@ class OtlpMetricsView(_OtlpIngestView):
 
     def encode(self, conversion):
         return otlp_ingestion.metrics_response(conversion)
+
+
+PING_CONFIRM_SECONDS = 5
+PING_LIMIT_PER_MINUTE = 20
+
+
+class IngestPingView(APIView):
+    """Test send from the setup page: proves the key and the network path, stores no telemetry.
+
+    Only a workspace ``snt_`` key is accepted. The body is never read. The key's existing
+    ``last_used_at`` is moved forward so the setup page can confirm the test (spec
+    first-run-onboarding, AC14).
+    """
+
+    authentication_classes = [WorkspaceIngestionKeyAuthentication]
+    permission_classes = [IsWorkspaceKey]
+
+    def post(self, request):
+        from django.utils import timezone
+
+        from ..models import IngestionKey
+
+        prefix = request.META.get("HTTP_AUTHORIZATION", "").partition(" ")[2].strip().split("_", 2)[1]
+        limit_key = f"ingest-ping:{prefix}"
+        cache.add(limit_key, 0, timeout=60)
+        if cache.incr(limit_key) > PING_LIMIT_PER_MINUTE:
+            raise Throttled(detail="ingest_ping_throttled")
+        now = timezone.now()
+        stale = now - timedelta(seconds=PING_CONFIRM_SECONDS)
+        IngestionKey.objects.filter(prefix=prefix, revoked_at__isnull=True).filter(
+            Q(last_used_at__isnull=True) | Q(last_used_at__lt=stale)
+        ).update(last_used_at=now)
+        logger.info("ingest_ping key_prefix=%s", prefix)
+        return Response({"status": "ok"})
 
 
 class TechnicalEvidenceIngestView(APIView):

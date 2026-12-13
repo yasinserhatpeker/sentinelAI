@@ -2,6 +2,8 @@
 import { defineCopy, intlLocale } from "../../i18n";
 import { computed } from "vue";
 
+import type { ReleaseMark } from "../../telemetry/service-window";
+
 export interface ChartPoint { time: number; value: number }
 
 const props = defineProps<{
@@ -10,6 +12,8 @@ const props = defineProps<{
   end: number;
   band: { low: number; high: number } | null;
   marker?: number;
+  /** Releases in the window, drawn as thin violet lines (spec service-page-insights, AC1). */
+  releases?: ReleaseMark[];
   unit: string;
   label: string;
 }>();
@@ -38,6 +42,7 @@ const line = computed(() => {
   }
   return path;
 });
+const releasesInView = computed(() => (props.releases ?? []).filter((item) => item.time >= props.start && item.time <= props.end));
 const outside = computed(() => props.band ? props.points.filter((point) => point.value > props.band!.high && (props.marker === undefined || point.time >= props.marker)) : []);
 const ticks = computed(() => [0, 0.5, 1].map((fraction) => maxValue.value * fraction));
 const timeTicks = computed(() => [0, 0.25, 0.5, 0.75, 1].map((fraction) => props.start + (props.end - props.start) * fraction));
@@ -45,7 +50,8 @@ const summary = computed(() => {
   const peak = props.points.reduce((best, point) => (point.value > best ? point.value : best), 0);
   const t = copy();
   const band = props.band ? t.band(fmt(props.band.low), fmt(props.band.high), props.unit) : t.noBand;
-  return `${props.label}. ${band} ${t.peak(fmt(peak), props.unit)} ${t.outside(outside.value.length)}`;
+  const releases = releasesInView.value.map((item) => t.release(item.label, clock(item.time))).join(" ");
+  return `${props.label}. ${band} ${t.peak(fmt(peak), props.unit)} ${t.outside(outside.value.length)}${releases ? ` ${releases}` : ""}`;
 });
 
 const copy = defineCopy({
@@ -57,6 +63,8 @@ const copy = defineCopy({
     started: "olay başladı",
     legendBand: "Normal aralık (olaydan önceki bir saat)",
     legendOut: "Aralığın üstünde",
+    legendRelease: "Yeni sürüm",
+    release: (label: string, time: string) => `${time} yeni sürüm ${label}.`,
   },
   en: {
     band: (low: string, high: string, unit: string) => `Range observed before the incident ${low}–${high} ${unit}.`,
@@ -66,6 +74,8 @@ const copy = defineCopy({
     started: "incident started",
     legendBand: "Normal range (the hour before the incident)",
     legendOut: "Above the range",
+    legendRelease: "New release",
+    release: (label: string, time: string) => `New release ${label} at ${time}.`,
   },
 });
 </script>
@@ -79,6 +89,7 @@ const copy = defineCopy({
       </g>
       <rect v-if="band" class="chart-band" :x="pad.left" :width="plotW" :y="y(band.high)" :height="Math.max(2, y(band.low) - y(band.high))" />
       <g v-if="marker !== undefined" class="chart-marker"><line :x1="x(marker)" :x2="x(marker)" :y1="pad.top" :y2="pad.top + plotH" /><text :x="x(marker) + 6" :y="pad.top + 12">{{ copy().started }}</text></g>
+      <g v-for="item in releasesInView" :key="`${item.time}-${item.label}`" class="chart-release"><title>{{ copy().release(item.label, clock(item.time)) }}</title><line :x1="x(item.time)" :x2="x(item.time)" :y1="pad.top" :y2="pad.top + plotH" /><text :x="x(item.time) + 4" :y="pad.top + plotH - 6">{{ item.label }}</text></g>
       <path class="chart-line" :d="line" />
       <circle v-for="point in outside" :key="point.time" class="chart-outside" :cx="x(point.time)" :cy="y(point.value)" r="4" />
     </svg>
@@ -86,6 +97,7 @@ const copy = defineCopy({
       <span class="legend legend--band">{{ copy().legendBand }}</span>
       <span class="legend legend--line">{{ label }}</span>
       <span class="legend legend--out">{{ copy().legendOut }}</span>
+      <span v-if="releasesInView.length" class="legend legend--release">{{ copy().legendRelease }}</span>
     </figcaption>
   </figure>
 </template>
@@ -97,6 +109,9 @@ const copy = defineCopy({
 .chart-axis text, .chart-marker text { fill: var(--color-muted); font-size: var(--text-xs); }
 .chart-band { fill: color-mix(in srgb, var(--color-primary) 14%, transparent); stroke: color-mix(in srgb, var(--color-primary) 35%, transparent); stroke-dasharray: 4 4; }
 .chart-marker line { stroke: var(--color-warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.chart-release line { stroke: var(--tint-violet-mark); stroke-width: 1.5; }
+.chart-release text { fill: var(--tint-violet-ink); font-size: var(--text-xs); font-weight: 600; }
+.legend--release::before { width: 2px; height: 12px; border-radius: 0; background: var(--tint-violet-mark); }
 .chart-line { fill: none; stroke: var(--color-primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart-outside { fill: var(--color-warn); stroke: var(--color-card); stroke-width: 1.5; }
 figcaption { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; color: var(--color-muted); font-size: var(--text-xs); }

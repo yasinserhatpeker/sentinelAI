@@ -48,7 +48,7 @@ describe("neutral voice (AC4)", () => {
   const firstPerson = /\b(gördüm|buldum|düşünüyorum|bakıyorum|öneriyorum|izliyorum|yakaladım|başlarım|gösteririm|toplarım|çıkarırım|Ben Sentinel|I saw|I found|I think|I'm looking|I suggest|I'm watching|I'll|I caught|I'm Sentinel)\b/;
   const copyFiles = [
     ...files,
-    ...["onboarding/home-copy.ts", "onboarding/tour.ts", "incidents/sentinel-voice.ts", "incidents/glance.ts", "incidents/duration.ts", "telemetry/owl-status.ts", "workspace/team.ts"].map((name) => join(SRC, name)),
+    ...["onboarding/home-copy.ts", "onboarding/tour.ts", "incidents/sentinel-voice.ts", "incidents/glance.ts", "incidents/duration.ts", "telemetry/insights.ts", "telemetry/owl-status.ts", "workspace/team.ts"].map((name) => join(SRC, name)),
   ];
 
   it("has no first-person sentences in dashboard copy", () => {

@@ -165,10 +165,10 @@ const copy = defineCopy({
 .hc-reference { fill: none; stroke: var(--color-muted); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .85; }
 .hc-flag { fill: var(--color-warn); stroke: var(--color-card); stroke-width: 1.5; }
 .hc-mark { stroke: var(--color-warn); stroke-width: 1.5; stroke-dasharray: 4 4; }
-.hc-release { stroke: var(--tint-violet-mark); stroke-width: 1.5; }
+.hc-release { stroke: var(--color-muted); stroke-width: 1; stroke-dasharray: 2 3; }
 .hc-drag { fill: color-mix(in srgb, var(--color-focus) 16%, transparent); }
 .hover-chart.is-selectable { user-select: none; }
-.hc-readout .is-release { color: var(--tint-violet-ink); font-weight: 600; }
+.hc-readout .is-release { color: var(--color-muted); }
 .hc-cursor { stroke: var(--color-heading); stroke-width: 1; opacity: .5; }
 .hc-readout { position: absolute; top: 6px; display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--radius-md); background: var(--color-card); border: 1px solid var(--color-line); box-shadow: var(--shadow-float); color: var(--color-heading); font-size: var(--text-xs); white-space: nowrap; pointer-events: none; transform: translateX(10px); animation: dash-pop 160ms ease; }
 .hc-readout.is-flip { transform: translateX(calc(-100% - 10px)); }

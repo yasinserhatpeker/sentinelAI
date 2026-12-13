@@ -204,6 +204,7 @@ def service_checks(environment: str, service: str, start: datetime, end: datetim
         values = [getattr(row, field) for row in window if getattr(row, field) is not None]
         if not values:
             continue
+        differed = [getattr(row, field) for row in window if getattr(row, field) is not None and field in in_window.get(row.window_start, ())]
         usual = [getattr(row, field) for row in history if getattr(row, field) is not None and row.window_start not in flagged_windows]
         results.append({
             "signal": signal,
@@ -211,8 +212,10 @@ def service_checks(environment: str, service: str, start: datetime, end: datetim
             "usual": round(median(usual), 4) if len(usual) >= 3 else None,
             "unit": unit,
             "flagged": field in named_minutes,
-            # The value is the window's median; these minutes say how long detection saw it differ.
+            # The value is the window's median, which can match the usual value; the flagged
+            # minutes and their own median show what detection saw.
             "flagged_minutes": named_minutes.get(field, 0),
+            "flagged_value": round(median(differed), 4) if differed else None,
         })
     return {
         "schema_version": CHECKS_SCHEMA,

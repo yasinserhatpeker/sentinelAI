@@ -31,8 +31,9 @@ describe("release sentence", () => {
 describe("check sentence", () => {
   it("shows the window value next to the usual value in the right unit", () => {
     setLocale("tr");
-    expect(checkSentence({ signal: "memory", value: 412.4, usual: 380, unit: "mb", flagged: true, flagged_minutes: 10 })).toBe("Bellek 412 MB, normalde 380 MB. Bu aralıkta 10 dakika her zamankinden farklıydı.");
-    expect(checkSentence({ signal: "errors", value: 0.025, usual: null, unit: "ratio", flagged: false, flagged_minutes: 0 })).toBe("Hatalı istek oranı %2,5.");
-    expect(checkSentence({ signal: "queue", value: 1240, usual: 90, unit: "count", flagged: false, flagged_minutes: 0 })).toBe("Kuyrukta en çok 1.240 iş bekledi, normalde 90.");
+    expect(checkSentence({ signal: "memory", value: 412.4, usual: 380, unit: "mb", flagged: true, flagged_minutes: 10, flagged_value: null })).toBe("Bellek 412 MB, normalde 380 MB. Bu aralıkta 10 dakika her zamankinden farklıydı.");
+    expect(checkSentence({ signal: "latency", value: 57, usual: 57, unit: "ms", flagged: true, flagged_minutes: 45, flagged_value: 132 })).toBe("Yanıt süresi 132 ms, normalde 57 ms. Bu değer, farklı geçen 45 dakikaya ait.");
+    expect(checkSentence({ signal: "errors", value: 0.025, usual: null, unit: "ratio", flagged: false, flagged_minutes: 0, flagged_value: null })).toBe("Hatalı istek oranı %2,5.");
+    expect(checkSentence({ signal: "queue", value: 1240, usual: 90, unit: "count", flagged: false, flagged_minutes: 0, flagged_value: null })).toBe("Kuyrukta en çok 1.240 iş bekledi, normalde 90.");
   });
 });

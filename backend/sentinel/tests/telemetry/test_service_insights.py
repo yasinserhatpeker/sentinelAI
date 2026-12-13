@@ -153,6 +153,8 @@ class ChecksApiTests(InsightsApiBase):
         self.assertEqual(set(by_signal), {"latency", "memory"}, "signals the service does not send are not listed")
         self.assertTrue(by_signal["memory"]["flagged"])
         self.assertEqual(by_signal["memory"]["flagged_minutes"], 5)
+        self.assertEqual(by_signal["memory"]["flagged_value"], 420.0, "the value of the minutes that differed")
+        self.assertIsNone(by_signal["latency"]["flagged_value"])
         self.assertFalse(by_signal["latency"]["flagged"])
         self.assertEqual(by_signal["memory"]["usual"], 300.0)
         self.assertEqual(body["unattributed_minutes"], 0)

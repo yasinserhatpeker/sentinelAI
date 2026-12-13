@@ -33,8 +33,8 @@ const copy = defineCopy({
     layout: "Grafik görünümü",
     rows: "Servis başına",
     combined: "Tek grafik",
-    rowsKey: "Her servis kendi satırında ve kendi ölçeğinde. Sarı alanlar sapmalı dakikalardır.",
-    combinedKey: "Kalın çizgiler sapma gösteren servislerdir. Birini öne almak için adına gelin.",
+    rowsKey: "Sarı alanlar sapmalı dakikalardır.",
+    combinedKey: "Kalın çizgiler sapma gösteren servislerdir.",
     rowLabel: (service: string, latest: string, peak: string, deviating: number) => `${service}, son değer ${latest}, en yüksek ${peak}${deviating ? `, ${deviating} sapmalı ölçüm` : ""}.`,
   },
   en: {
@@ -42,8 +42,8 @@ const copy = defineCopy({
     layout: "Chart layout",
     rows: "Per service",
     combined: "One chart",
-    rowsKey: "Each service in its own row, on its own scale. Amber areas are minutes with a deviation.",
-    combinedKey: "Thicker lines are services with a deviation. Point at a name to bring it forward.",
+    rowsKey: "Amber areas are minutes with a deviation.",
+    combinedKey: "Thicker lines are services with a deviation.",
     rowLabel: (service: string, latest: string, peak: string, deviating: number) => `${service}, latest ${latest}, highest ${peak}${deviating ? `, ${deviating} readings with a deviation` : ""}.`,
   },
 });

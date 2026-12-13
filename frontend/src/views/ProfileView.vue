@@ -17,13 +17,11 @@ const copy = defineCopy({
     title: "Profil", name: "Adınız", nameNote: "Ekip ve olay sahibi listelerinde bu ad görünür.", email: "E-posta", role: "Bu projedeki rolünüz",
     language: "Dil", theme: "Tema", light: "Açık", dark: "Koyu", save: "Adı kaydet", saving: "Kaydediliyor", saved: "Profil güncellendi.",
     failed: "Profil kaydedilemedi, yeniden deneyin.", loadFailed: "Profil yüklenemedi. Sayfayı yenileyin.",
-    prefsNote: "Dil ve tema hesabınıza kaydedilir. Başka bir tarayıcıda oturum açtığınızda da aynı görünür.",
   },
   en: {
     title: "Profile", name: "Your name", nameNote: "This name shows in the team and incident owner lists.", email: "Email", role: "Your role in this project",
     language: "Language", theme: "Theme", light: "Light", dark: "Dark", save: "Save name", saving: "Saving", saved: "Profile updated.",
     failed: "Couldn't save the profile, try again.", loadFailed: "Couldn't load the profile. Refresh the page.",
-    prefsNote: "Language and theme are saved to your account, so another browser looks the same after you sign in.",
   },
 });
 
@@ -88,7 +86,6 @@ onMounted(async () => {
         <span id="profile-theme">{{ copy().theme }}</span>
         <SegmentedTabs v-model="preferences.theme.value" :options="themes" :label="copy().theme" />
       </div>
-      <p class="dash-note">{{ copy().prefsNote }}</p>
     </section>
   </div>
 </template>

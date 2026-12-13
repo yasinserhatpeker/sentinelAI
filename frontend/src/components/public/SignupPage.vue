@@ -3,40 +3,35 @@ import BrandMark from "../shared/BrandMark.vue";
 import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
-import ThemeToggle from "./ThemeToggle.vue";
-import LanguageMenu from "./LanguageMenu.vue";
 import { useSessionStore } from "../../stores/session";
+import { useToastStore } from "../../stores/toast";
 import { signupMessage } from "../../workspace/plan";
 import { hasPendingInvitation } from "../../workspace/invitation";
 
 const props = defineProps<{ locale: "tr" | "en"; theme: "light" | "dark" }>();
-const emit = defineEmits<{ "change-locale": [locale: "tr" | "en"]; "toggle-theme": [] }>();
+defineEmits<{ "change-locale": [locale: "tr" | "en"]; "toggle-theme": [] }>();
 const copy = {
   tr: {
-    back: "Ana sayfaya dön", login: "Giriş yap", eyebrow: "Ücretsiz plan",
-    title: "Bir projeyle ücretsiz başlayın.",
-    body: "Hesabınızı açın, kurulum sayfasından bir anahtar alın ve hazır ayarı kopyalayın. Sentinel ilk ölçümler geldiği anda servislerinizi izlemeye başlar.",
-    points: ["Bir proje ve sınırsız servis ücretsiz", "Kart bilgisi istenmez", "Daha fazla proje için Premium'a geçebilirsiniz"],
-    formTitle: "Hesap oluşturun", formBody: "Kişisel kullanım ve küçük ekipler için.",
-    name: "Ad soyad", email: "E-posta", password: "Parola", passwordHint: "En az 12 karakter", workspace: "Proje adı", workspacePlaceholder: "Örneğin Mağaza API",
+    back: "Ana sayfaya dön", login: "Giriş yap",
+    formTitle: "Hesap oluşturun", or: "ya da",
+    google: "Google ile kayıt ol", github: "GitHub ile kayıt ol", googleSoon: "Google ile kayıt yakında açılacak.", githubSoon: "GitHub ile kayıt yakında açılacak.",
+    name: "Ad soyad", email: "E-posta", password: "Parola",
     show: "Göster", hide: "Gizle", submit: "Ücretsiz hesap oluştur", submitting: "Hesap oluşturuluyor",
-    haveAccount: "Zaten hesabınız var mı?", enterprise: "Kurumsal kullanım için ekibimizle görüşün",
+    haveAccount: "Zaten hesabınız var mı?",
   },
   en: {
-    back: "Back to home", login: "Sign in", eyebrow: "Free plan",
-    title: "Start free with one project.",
-    body: "Create your account, get a key on the setup page and copy the ready-made settings. Sentinel starts watching your services as soon as the first measurements arrive.",
-    points: ["One project and unlimited services for free", "No card required", "Move to Premium for more projects"],
-    formTitle: "Create your account", formBody: "For personal use and small teams.",
-    name: "Full name", email: "Email", password: "Password", passwordHint: "At least 12 characters", workspace: "Project name", workspacePlaceholder: "For example, your team or project name",
+    back: "Back to home", login: "Sign in",
+    formTitle: "Create your account", or: "or",
+    google: "Sign up with Google", github: "Sign up with GitHub", googleSoon: "Sign-up with Google is coming soon.", githubSoon: "Sign-up with GitHub is coming soon.",
+    name: "Full name", email: "Email", password: "Password",
     show: "Show", hide: "Hide", submit: "Create free account", submitting: "Creating account",
-    haveAccount: "Already have an account?", enterprise: "Talk to our team about Enterprise",
+    haveAccount: "Already have an account?",
   },
 } as const;
 const t = computed(() => copy[props.locale]);
 const router = useRouter();
 const session = useSessionStore();
-const form = reactive({ name: "", email: "", password: "", workspace: "" });
+const form = reactive({ name: "", email: "", password: "" });
 const showPassword = ref(false);
 const loading = ref(false);
 const errorCode = ref("");
@@ -45,7 +40,7 @@ async function submit() {
   errorCode.value = "";
   loading.value = true;
   try {
-    await session.signUp({ name: form.name, email: form.email, password: form.password, workspace_name: form.workspace || form.name });
+    await session.signUp({ name: form.name, email: form.email, password: form.password, workspace_name: form.name });
     await router.replace(hasPendingInvitation() ? "/katil" : "/kurulum");
   } catch (error) {
     errorCode.value = error instanceof Error ? error.message : "request_failed";
@@ -53,51 +48,49 @@ async function submit() {
     loading.value = false;
   }
 }
-const inputClass = "min-h-12 w-full min-w-0 rounded-md border border-control-line bg-control px-3 text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/30";
+// Same warm card on the dark lit scene as the sign-in page (LoginView).
+const toasts = useToastStore();
+// Google and GitHub sign-up are not wired yet; their buttons only say so.
+function soon(message: string) { toasts.info(message); }
+const inputClass = "min-h-[42px] w-full min-w-0 rounded-lg border border-[#ddd1c2] bg-[#fffdfa] px-3.5 text-[14px] font-normal text-[#262522] placeholder:text-[#8f8b84] focus:border-sentinel-accent focus:outline-none focus:ring-3 focus:ring-sentinel-accent/15";
+const labelClass = "grid gap-[7px] text-sm font-semibold text-[#66635d]";
+const ghostClass = "flex min-h-[42px] w-full items-center justify-center gap-2.5 rounded-lg border border-[#ddd1c2] bg-[#fffdfa] px-4 text-[14px] font-semibold text-[#1c1b19] transition-colors hover:border-sentinel-accent";
 </script>
 
 <template>
-  <div :class="{ dark: theme === 'dark' }" class="min-h-screen bg-surface font-sans text-ink">
-    <header class="border-b border-line">
-      <div class="mx-auto flex min-h-20 w-[calc(100%-36px)] max-w-[1380px] flex-wrap items-center gap-4 py-3 sm:w-[calc(100%-72px)]">
-        <RouterLink to="/" class="mr-auto inline-flex items-center gap-2 text-[22px] leading-none text-heading"><BrandMark :size="30" /><span class="wordmark">SentinelAI</span></RouterLink>
-        <ThemeToggle :theme="theme" :locale="locale" @toggle="emit('toggle-theme')" />
-        <LanguageMenu :locale="locale" @change="emit('change-locale', $event)" />
-        <RouterLink to="/login" class="text-sm font-semibold text-link underline underline-offset-4 hover:text-heading">{{ t.login }}</RouterLink>
+  <main class="login-scene grid min-h-screen place-items-center overflow-hidden p-6 font-sans antialiased">
+    <section class="login-card relative w-full max-w-[380px] rounded-[18px] border border-[#efe6da] bg-[#f8f3ec] px-8 pt-7 pb-6 shadow-[0_24px_70px_rgba(8,18,31,.3)] max-sm:px-5 max-sm:py-6" aria-labelledby="signup-title">
+      <RouterLink to="/" class="flex items-center justify-center gap-3 text-[23px] leading-none text-heading" aria-label="SentinelAI ana sayfa"><BrandMark :size="25" /><span class="wordmark">SentinelAI</span></RouterLink>
+      <h1 id="signup-title" class="mt-5 mb-4 text-[22px] font-medium tracking-[-.045em] text-[#3a3733]">{{ t.formTitle }}</h1>
+      <form class="grid gap-2.5" @submit.prevent="submit">
+        <label :class="labelClass">{{ t.name }}<input v-model.trim="form.name" required autocomplete="name" maxlength="96" :class="inputClass" /></label>
+        <label :class="labelClass">{{ t.email }}<input v-model.trim="form.email" required type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" :class="inputClass" /></label>
+        <div :class="labelClass">
+          <label for="signup-password">{{ t.password }}</label>
+          <div class="relative">
+            <input id="signup-password" v-model="form.password" required minlength="12" maxlength="128" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" :class="[inputClass, 'pr-[76px]']" />
+            <button type="button" class="absolute top-1/2 right-[7px] min-h-[34px] -translate-y-1/2 rounded-md border-0 bg-transparent px-2 text-xs font-bold text-[#4a4742]" :aria-pressed="showPassword" @click="showPassword = !showPassword">{{ showPassword ? t.hide : t.show }}</button>
+          </div>
+        </div>
+        <button type="submit" class="mt-2 min-h-[42px] rounded-lg border border-sentinel-primary bg-sentinel-primary px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#3d3a35] disabled:cursor-wait disabled:opacity-65" :disabled="loading">{{ loading ? t.submitting : t.submit }}</button>
+        <p v-if="errorCode" class="m-0 text-sm text-[#b42318]" role="alert">{{ signupMessage(errorCode, locale) }}</p>
+      </form>
+      <div class="mt-4 flex items-center gap-3 text-xs font-semibold tracking-wide text-[#8f8b84] uppercase" aria-hidden="true"><span class="h-px flex-1 bg-[#e6dccf]"></span>{{ t.or }}<span class="h-px flex-1 bg-[#e6dccf]"></span></div>
+      <div class="mt-3 grid grid-cols-2 gap-2.5">
+      <button type="button" :class="ghostClass" :aria-label="t.google" @click="soon(t.googleSoon)">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Google
+      </button>
+      <button type="button" :class="ghostClass" :aria-label="t.github" @click="soon(t.githubSoon)">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="#1c1b19" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </button>
       </div>
-    </header>
-    <main class="mx-auto grid w-[calc(100%-36px)] max-w-[1380px] gap-9 pt-6 pb-12 sm:w-[calc(100%-72px)] lg:grid-cols-[.95fr_1.05fr] lg:gap-16 lg:pt-8 lg:pb-20">
-      <section aria-labelledby="signup-title">
-        <RouterLink to="/" class="text-sm font-semibold text-link hover:underline">← {{ t.back }}</RouterLink>
-        <p class="mt-12 text-sm font-bold tracking-[.08em] text-accent uppercase">{{ t.eyebrow }}</p>
-        <h1 id="signup-title" class="mt-4 max-w-[680px] text-[clamp(30px,3.4vw,46px)] leading-[1.1] font-semibold tracking-[-.04em] text-heading">{{ t.title }}</h1>
-        <p class="mt-6 max-w-[600px] text-base leading-[1.7] text-muted">{{ t.body }}</p>
-        <ul class="mt-8 grid max-w-[600px] gap-3">
-          <li v-for="point in t.points" :key="point" class="flex items-center gap-3 text-base text-ink"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/12 text-primary" aria-hidden="true">✓</span>{{ point }}</li>
-        </ul>
-      </section>
-      <section class="rounded-xl border border-line bg-surface-alt p-6 sm:p-9 lg:p-12" aria-labelledby="signup-form-title">
-        <h2 id="signup-form-title" class="text-[clamp(24px,2.2vw,30px)] font-semibold tracking-[-.03em] text-heading">{{ t.formTitle }}</h2>
-        <p class="mt-3 max-w-[530px] text-sm leading-relaxed text-muted">{{ t.formBody }} <RouterLink to="/contact" class="font-semibold text-link underline underline-offset-4">{{ t.enterprise }}</RouterLink></p>
-        <form class="mt-9 grid gap-5" @submit.prevent="submit">
-          <label class="grid gap-2 text-sm font-semibold">{{ t.name }} *<input v-model.trim="form.name" required autocomplete="name" maxlength="96" :class="inputClass" /></label>
-          <label class="grid gap-2 text-sm font-semibold">{{ t.email }} *<input v-model.trim="form.email" required type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" :class="inputClass" /></label>
-          <div class="grid gap-2 text-sm font-semibold">
-            <label for="signup-password">{{ t.password }} *</label>
-            <div class="relative">
-              <input id="signup-password" v-model="form.password" required minlength="12" maxlength="128" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" aria-describedby="signup-password-hint" :class="[inputClass, 'pr-[76px]']" />
-              <button type="button" class="absolute top-1/2 right-[7px] min-h-[34px] -translate-y-1/2 rounded-md bg-transparent px-2 text-xs font-bold text-link" :aria-pressed="showPassword" @click="showPassword = !showPassword">{{ showPassword ? t.hide : t.show }}</button>
-            </div>
-            <span id="signup-password-hint" class="text-xs font-normal text-muted">{{ t.passwordHint }}</span>
-          </div>
-          <label class="grid gap-2 text-sm font-semibold">{{ t.workspace }}<input v-model.trim="form.workspace" maxlength="96" autocomplete="organization" :placeholder="t.workspacePlaceholder" :class="inputClass" /></label>
-          <div>
-            <button type="submit" class="min-h-12 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary hover:bg-primary-hover focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-65" :disabled="loading">{{ loading ? t.submitting : t.submit }}</button>
-            <p v-if="errorCode" class="mt-4 text-sm text-danger" role="alert">{{ signupMessage(errorCode, locale) }}</p>
-            <p class="mt-6 text-sm text-muted">{{ t.haveAccount }} <RouterLink to="/login" class="font-semibold text-link underline underline-offset-4">{{ t.login }}</RouterLink></p>
-          </div>
-        </form>
-      </section>
-    </main>
-  </div>
+      <div class="mt-4 flex items-center justify-between gap-4 border-t border-[#e6dccf] pt-4 ">
+        <span class="text-sm text-[#63636b]">{{ t.haveAccount }}</span>
+        <RouterLink to="/login" class="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[#1c1b19] px-5 text-[14px] font-semibold text-[#1c1b19] no-underline transition-colors hover:bg-[#f1e9de]">{{ t.login }}</RouterLink>
+      </div>
+      <RouterLink to="/" class="mt-3 inline-block text-sm font-semibold text-[#3d3a35] no-underline hover:text-[#1c1b19]">{{ t.back }}</RouterLink>
+    </section>
+  </main>
 </template>

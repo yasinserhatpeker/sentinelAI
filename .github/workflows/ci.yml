@@ -89,14 +89,31 @@ jobs:
 
       - name: Check changed source whitespace
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            git diff --check "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}"
-          elif [[ "${{ github.event_name }}" == "push" && "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]]; then
-            git diff --check "${{ github.event.before }}" "${{ github.sha }}"
-          else
-            echo "No previous commit to compare; skipping the diff-only whitespace check."
+          base=""
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            base="$PUSH_BEFORE"
           fi
+          if [[ "$base" == "0000000000000000000000000000000000000000" ]]; then
+            base=""
+          fi
+          # A force push leaves the previous tip unreachable; compare with the parent instead.
+          if [[ -n "$base" ]] && ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "Previous commit $base is not in the history; comparing with the parent commit."
+            base="$(git rev-parse --verify --quiet "${HEAD_SHA}^" || true)"
+          fi
+          if [[ -z "$base" ]]; then
+            echo "No previous commit to compare; skipping the diff-only whitespace check."
+            exit 0
+          fi
+          git diff --check "$base" "$HEAD_SHA"
 
       - name: Validate Docker Compose configuration
         run: docker compose --env-file .env.example config --quiet

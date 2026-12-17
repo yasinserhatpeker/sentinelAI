@@ -47,6 +47,7 @@ new field cannot be added without a decision. The rules come from spec
 | Refresh-token records | until they expire (1 day) |
 | Notification deliveries and inbox entries | 90 days, deleted daily; inbox and settings of a removed member at once |
 | SSO provider settings and linked identities | until the provider, the user or the project is deleted |
+| Connected Google and GitHub accounts | until disconnected or the user is deleted |
 | Notification channels and personal notification settings | until deleted, or the project is reset or deleted |
 | Accounts and projects | until deleted |
 
@@ -133,6 +134,9 @@ Every field of every SentinelAI table, with what it holds. Fields named `workspa
 
 ### sentinel_externalidentity
 `id`, `provider`, `user`, `subject` (the provider's ID for the person), `email_at_sign_in`, `last_sign_in_at`, `created_at`. No tokens, no groups.
+
+### sentinel_socialidentity
+`id`, `provider` (`google` or `github`), `user`, `subject` (the provider's permanent ID for the person), `email_at_sign_in`, `last_sign_in_at`, `created_at`. No tokens, names or pictures.
 
 ### sentinel_notificationchannel
 `id`, `workspace`, `kind`, `name`, `url_encrypted` (webhook URL, encrypted), `url_hint`, `events`, `min_severity`, `language`, `enabled`, `created_by`, `created_at`, `updated_at`.

@@ -1,6 +1,7 @@
-"""Single sign-on: a project's OpenID Connect provider and the people linked to it.
+"""Single sign-on: a project's OpenID Connect provider and the people linked to it, and the
+Google and GitHub accounts people sign in with.
 
-Spec oidc-single-sign-on. Nothing from the provider is kept beyond the subject, the email and
+Specs oidc-single-sign-on and social-sign-in. Nothing from the provider is kept beyond the subject, the email and
 the time of the last sign-in; ID and access tokens are never stored.
 """
 
@@ -44,4 +45,26 @@ class ExternalIdentity(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["provider", "subject"], name="external_identity_subject_once"),
             models.UniqueConstraint(fields=["provider", "user"], name="external_identity_user_once"),
+        ]
+
+
+class SocialIdentity(models.Model):
+    """A Google or GitHub account connected to a person; not tied to any project."""
+
+    class Provider(models.TextChoices):
+        GOOGLE = "google"
+        GITHUB = "github"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    provider = models.CharField(max_length=16, choices=Provider.choices)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="social_identities")
+    subject = models.CharField(max_length=255)
+    email_at_sign_in = models.EmailField(max_length=254, blank=True, default="")
+    last_sign_in_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["provider", "subject"], name="social_identity_subject_once"),
+            models.UniqueConstraint(fields=["provider", "user"], name="social_identity_user_once"),
         ]

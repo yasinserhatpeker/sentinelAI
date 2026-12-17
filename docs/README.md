@@ -10,6 +10,7 @@ genel bakış için kökteki [README](../README.md) dosyasından başlayın.
 | [guides/local-dashboard.md](guides/local-dashboard.md) | Yerel dashboard'u, demo servislerini ve arıza denemelerini çalıştırırken |
 | [guides/connect-services.md](guides/connect-services.md) | Bir projeye servis bağlarken: üç bağlantı yolu, anahtar ve ortam adı |
 | [guides/operator-access.md](guides/operator-access.md) | Son kullanıcı için operatör hesabı açarken |
+| [guides/social-sign-in.md](guides/social-sign-in.md) | Google ve GitHub ile girişi açarken |
 | [guides/ai-assisted-development.md](guides/ai-assisted-development.md) | Spec akışını ve AI destekli geliştirme kurallarını öğrenirken |
 
 ## Telemetri

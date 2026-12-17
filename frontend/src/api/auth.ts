@@ -20,5 +20,12 @@ export type AuthSession = { access: string; user: { username: string; role: "ope
 export async function login(identifier: string, password: string): Promise<AuthSession> { await initialiseCsrf(); return request("/api/auth/login/", { method: "POST", body: JSON.stringify({ identifier, password }) }); }
 export type SignupPayload = { name: string; email: string; password: string; workspace_name: string };
 export async function signup(payload: SignupPayload): Promise<AuthSession> { await initialiseCsrf(); return request("/api/auth/signup/", { method: "POST", body: JSON.stringify(payload) }); }
+export type SocialProvider = "google" | "github";
+export async function socialProviders(): Promise<SocialProvider[]> { return (await request("/api/auth/v1/social/")).providers; }
+/** The provider's address to continue at. */
+export async function startSocial(provider: SocialProvider, body: { next?: string; invitation?: string }): Promise<string> {
+  await initialiseCsrf();
+  return (await request(`/api/auth/v1/social/${provider}/start/`, { method: "POST", body: JSON.stringify(body) })).redirect;
+}
 export async function refresh(): Promise<AuthSession> { return request("/api/auth/refresh/", { method: "POST", body: "{}" }); }
 export async function logout() { await request("/api/auth/logout/", { method: "POST", body: "{}" }); }

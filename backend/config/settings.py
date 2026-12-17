@@ -2,13 +2,19 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from .origins import public_address
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 RAW_TELEMETRY_RETENTION_DAYS = max(1, int(os.environ.get("RAW_TELEMETRY_RETENTION_DAYS", "3")))
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = True
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "api", "testserver"]
+# The dashboard address: used in message links, as the redirect origin of every provider sign-in,
+# and as the address sign-in is accepted from (spec configurable-sign-in-origins).
+PUBLIC_URL = os.environ.get("SENTINEL_PUBLIC_URL", "http://localhost:5174").rstrip("/")
+_PUBLIC_ADDRESS = public_address(PUBLIC_URL)
+ALLOWED_HOSTS = list(dict.fromkeys(["localhost", "127.0.0.1", "api", "testserver", _PUBLIC_ADDRESS.host]))
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -143,9 +149,8 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True, "BLACKLIST_AFTER_ROTATION": True,
     "SIGNING_KEY": os.environ["JWT_SIGNING_KEY"], "ISSUER": "sentinelai-local", "AUDIENCE": "sentinelai-local",
 }
-# Docker Desktop exposes the local dashboard on either hostname.  Treat them
-# identically so a user opening 127.0.0.1 does not fail CSRF origin checking.
-CSRF_TRUSTED_ORIGINS = ["http://localhost:5174", "http://127.0.0.1:5174"]
+# Read by Django's CSRF check and by the same-site check of the sign-in endpoints.
+CSRF_TRUSTED_ORIGINS = _PUBLIC_ADDRESS.origins
 # OTLP/HTTP ingestion from an OpenTelemetry Collector (spec otlp-ingestion). Empty or
 # shorter than 32 characters keeps the endpoint disabled (503).
 OTLP_INGEST_KEY = os.environ.get("SENTINEL_OTLP_INGEST_KEY", "")
@@ -170,8 +175,6 @@ SOCIAL_PROVIDERS = {
     "google": (os.environ.get("SENTINEL_GOOGLE_CLIENT_ID", ""), os.environ.get("SENTINEL_GOOGLE_CLIENT_SECRET", "")),
     "github": (os.environ.get("SENTINEL_GITHUB_CLIENT_ID", ""), os.environ.get("SENTINEL_GITHUB_CLIENT_SECRET", "")),
 }
-# The dashboard address used in message links and as the redirect origin of every provider sign-in.
-PUBLIC_URL = os.environ.get("SENTINEL_PUBLIC_URL", "http://localhost:5174").rstrip("/")
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False
 SESSION_COOKIE_SECURE = not DEBUG

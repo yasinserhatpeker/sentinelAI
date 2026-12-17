@@ -26,6 +26,9 @@ Three events are sent: an incident opened, its severity raised, and it resolved
    SENTINEL_PUBLIC_URL=https://sentinel.example.com
    ```
 
+   `SENTINEL_PUBLIC_URL` is the address people open the dashboard at, without a path. Links use
+   it, and sign-in is accepted only from it.
+
    To rotate the key, put the new one first and keep the old one after a comma until
    every channel has been saved again.
 2. `SENTINEL_NOTIFICATIONS_ENABLED=false` stops every Slack and Teams message, test

@@ -14,6 +14,14 @@ Code: `backend/sentinel/views/auth.py`, `views/social.py`, `views/sso.py`, `auth
 `auth/social.py`. Setup: [`social-sign-in.md`](../../docs/guides/social-sign-in.md) and
 [`sso.md`](../../docs/guides/sso.md).
 
+## Where sign-in works
+
+- The API accepts sign-in, sign-up, refresh and sign-out only from the address in
+  `SENTINEL_PUBLIC_URL`. While that is a local address, `localhost:5174` and `127.0.0.1:5174` work
+  too. Any other address, and every cross-site request, gets 403.
+- The host name of that address is accepted as well. An empty or malformed value stops startup.
+- Code: `backend/config/origins.py`.
+
 ## Signing up
 
 - With a password, a person gives name, email, password and project name. With Google or GitHub,
@@ -69,10 +77,9 @@ Code: `backend/sentinel/views/auth.py`, `views/social.py`, `views/sso.py`, `auth
 
 - There is no password reset and no email verification.
 - There is no two-step verification; it is planned in `enterprise-readiness`.
-- The API accepts sign-in requests only from `localhost:5174` and `127.0.0.1:5174`. The addresses
-  are fixed in `views/auth.py` and `config/settings.py`, so another address needs a code change.
+- One installation has one public address.
 
 ## Specs
 
 `saas-workspaces-signup`, `oidc-single-sign-on`, `workspace-roles-and-audit`,
-`signup-password-rule`, `social-sign-in`
+`signup-password-rule`, `social-sign-in`, `configurable-sign-in-origins`

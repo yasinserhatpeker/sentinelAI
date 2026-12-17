@@ -6,6 +6,11 @@ the Django API through the Vite local development proxy, so the browser calls a 
 milestone. The access JWT stays in browser runtime memory, while a rotating refresh JWT is kept
 in an `HttpOnly` cookie and can be revoked through Django's database-backed token blacklist.
 
+Sign-in is accepted from `localhost:5174` and `127.0.0.1:5174`. To open the dashboard on another
+address, such as `http://localhost:5180`, set `SENTINEL_PUBLIC_URL` to it in `.env` and recreate the
+`api` and `worker` services. Both 5174 addresses keep working only while the setting is a local
+address. Any other address gets 403 at sign-in, and a malformed setting stops the API with an error.
+
 ## Start and collect real telemetry
 
 1. Copy `.env.example` to `.env` and set local-only values.

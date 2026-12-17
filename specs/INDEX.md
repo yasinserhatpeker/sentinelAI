@@ -80,3 +80,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | signup-password-rule | Sign-up password — new rule, password generator and strength meter | Yasin Serhat Peker | platform | done | 18/12/2026 00:02 | specs/archive/2026-12-18-signup-password-rule/ |
 | social-sign-in | Sign in and sign up with Google and GitHub | Yasin Serhat Peker | platform | active | 17/12/2026 22:58 | specs/social-sign-in/ |
 | spec-process-checks | Automatic spec checks, closed specs, a light spec and current-state pages | Yasin Serhat Peker | ci | active | 18/12/2026 00:04 | specs/spec-process-checks/ |
+| configurable-sign-in-origins | Sign-in accepts the configured dashboard address | Yasin Serhat Peker | backend | active | 18/12/2026 00:18 | specs/configurable-sign-in-origins/ |

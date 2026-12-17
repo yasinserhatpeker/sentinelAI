@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: backend
 status: active
 created: 2026-12-18 00:12
-updated: 2026-12-18 00:19
+updated: 2026-12-18 00:32
 ---
 
 # Tasks — Sign-in accepts the configured dashboard address
@@ -22,7 +22,7 @@ updated: 2026-12-18 00:19
 - [x] Use it in `settings.py` and read the setting in `_assert_same_site`, with endpoint tests.
 - [x] Add the public host name to `ALLOWED_HOSTS`, with tests.
 - [x] Update `.env.example` and the four guides.
-- [ ] Update `specs/current/accounts-and-sign-in.md` once it is on `core-development`.
+- [x] Update `specs/current/accounts-and-sign-in.md`.
 
 ## Phase 2 — Verification record
 
@@ -41,4 +41,4 @@ updated: 2026-12-18 00:19
 The named tests are in `sentinel/tests/auth/test_origins.py`.
 
 - [x] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: configurable-sign-in-origins`.
+- [x] Confirm the commit trailer uses `Spec: configurable-sign-in-origins`.

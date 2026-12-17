@@ -6,7 +6,7 @@ area: backend
 status: active
 verification: full
 created: 2026-12-11 15:20
-updated: 2026-12-11 20:10
+updated: 2026-12-18 00:07
 branches: core-development
 ---
 
@@ -60,35 +60,36 @@ never changes an incident.
 
 ## Acceptance criteria
 
-- [ ] An owner or admin can add, edit, disable, delete and test a Slack or Teams
+- [x] An owner or admin can add, edit, disable, delete and test a Slack or Teams
       channel. Operators and viewers get the list without URLs; changes are refused
       with `forbidden` → `auto:test`
-- [ ] A webhook URL is accepted only over HTTPS on the provider's own hosts (Slack:
+- [x] A webhook URL is accepted only over HTTPS on the provider's own hosts (Slack:
       `hooks.slack.com`; Teams: `*.webhook.office.com`, `*.logic.azure.com`,
       `*.environment.api.powerplatform.com`). Anything else fails with
       `notification_url_invalid` → `auto:test`
-- [ ] The URL is stored encrypted, never returned by the API after creation (only
+- [x] The URL is stored encrypted, never returned by the API after creation (only
       the host and its last four characters), never logged and never in an audit
       summary → `auto:test`
-- [ ] Opening an incident, raising its severity and resolving it (automatically or by
+- [x] Opening an incident, raising its severity and resolving it (automatically or by
       a person) each send at most one message per enabled channel that wants that
       event and severity; a retry or a repeated task sends nothing twice → `auto:test`
-- [ ] A resolution message is sent only to channels that were told about the opening
-- [ ] Messages carry only: workspace name, root service, affected services, severity,
+- [x] A resolution message is sent only to channels that were told about the opening →
+      `auto:test`
+- [x] Messages carry only: workspace name, root service, affected services, severity,
       start time (and resolve time), and a link to the incident in the dashboard →
       `auto:test`
-- [ ] A failed delivery retries with backoff (30 s, 2 min, 10 min; Retry-After from a
+- [x] A failed delivery retries with backoff (30 s, 2 min, 10 min; Retry-After from a
       429 is honoured) and then records `failed` with a short error code; the channel
       shows the last result → `auto:test`
-- [ ] Every channel change and test writes an audit entry; workspace scope holds on
+- [x] Every channel change and test writes an audit entry; workspace scope holds on
       every query → `auto:test`
-- [ ] With `SENTINEL_NOTIFICATIONS_ENABLED=false` nothing is sent; without
+- [x] With `SENTINEL_NOTIFICATIONS_ENABLED=false` nothing is sent; without
       `SENTINEL_NOTIFICATION_KEY` channels cannot be created
       (`notifications_unavailable`) → `auto:test`
-- [ ] Each member of a project gets one inbox entry per incident and event that matches
+- [x] Each member of a project gets one inbox entry per incident and event that matches
       their own settings; entries are private to that user and project; the unread
       count, read and mark-all-read work → `auto:test`
-- [ ] Personal settings are stored per user and project, change only the caller's own
+- [x] Personal settings are stored per user and project, change only the caller's own
       inbox, and default to every event from `warning` up → `auto:test`
 - [ ] A real Slack and a real Teams channel receive a test message and an incident
       message from the local stack → `manual:api`

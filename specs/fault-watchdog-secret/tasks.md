@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-13 09:40
-updated: 2026-12-13 10:05
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — Fault watchdog gets its control secret and survives one failed stop
@@ -33,3 +33,8 @@ updated: 2026-12-13 10:05
 
 - [x] Record every automatic command result.
 - [x] Confirm the commit trailer uses `Spec: fault-watchdog-secret`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** the worker has run with the secret since 2026-12-13 without a `fault_control_unavailable` line, but
+no experiment has expired since then.

@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-12-11 19:35
-updated: 2026-12-11 20:20
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — An enterprise-grade refresh of the signed-in dashboard in the landing page's visual language
@@ -77,5 +77,10 @@ updated: 2026-12-11 20:20
 | AC13 | `manual:ui` | pending |
 | AC14 | `auto:test` | pass 2026-12-12: `tests/composables/shortcuts.test.ts`; browser: `?`, `g n`, `g h`, `g i`, `j` |
 
-- [ ] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: dashboard-ui-refresh`.
+- [x] Record every automatic command result.
+- [x] Confirm the commit trailer uses `Spec: dashboard-ui-refresh`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** AC13, the empty states on screen. The phase 1 task list was never ticked while the work was
+merged; AC1–AC12 and AC14 verify its result.

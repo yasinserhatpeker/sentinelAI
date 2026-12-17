@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-12-11 16:52
-updated: 2026-12-11 19:27
+updated: 2026-12-18 00:07
 ---
 
 # Design — An enterprise landing page with concrete copy, real product views and a security section

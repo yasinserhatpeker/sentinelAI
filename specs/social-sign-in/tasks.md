@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-17 22:58
-updated: 2026-12-17 23:11
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — Sign in and sign up with Google and GitHub
@@ -38,10 +38,14 @@ updated: 2026-12-17 23:11
 | Cards and Profile page | `manual:ui` | pending, by the requester |
 
 - [x] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: social-sign-in`.
+- [x] Confirm the commit trailer uses `Spec: social-sign-in`.
 
 ## Found on the way
 
 - The password generator (spec `signup-password-rule`) could by chance include short sequences and
   rate Good instead of Strong, which made its test fail at random. It now draws again until the
   password is Strong.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** a new account through GitHub, and the cards on desktop and phone.

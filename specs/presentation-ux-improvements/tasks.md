@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-12-05 14:35
-updated: 2026-12-09 17:30
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — Plain incident suggestions, a calmer incident list, live detection notice, spread diagram, accessibility and yesterday comparison
@@ -94,4 +94,8 @@ updated: 2026-12-09 17:30
 | Dropdowns | `auto:test`, `manual:ui` | Guard test passes. Browser: Deneyler and contact menus open, keyboard and outside click work, required inputs report `valueMissing`, 2026-12-05 |
 
 - [x] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: presentation-ux-improvements`.
+- [x] Confirm the commit trailer uses `Spec: presentation-ux-improvements`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** the live detection notice has not been seen with a running experiment.

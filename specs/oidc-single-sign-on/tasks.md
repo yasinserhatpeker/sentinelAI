@@ -6,7 +6,7 @@ area: backend
 status: active
 verification: full
 created: 2026-12-11 18:20
-updated: 2026-12-11 19:30
+updated: 2026-12-18 00:07
 branches: core-development
 ---
 
@@ -43,4 +43,8 @@ branches: core-development
 | Login and Ayarlar | `manual:ui` | pending |
 
 - [x] Record every automatic command result. 2026-12-11: backend 419 tests OK (403 + 16 SSO), Django check clean; frontend 169 tests OK (+2), vue-tsc clean.
-- [ ] Confirm the commit trailer uses `Spec: oidc-single-sign-on`.
+- [x] Confirm the commit trailer uses `Spec: oidc-single-sign-on`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** a real company provider, and the login page and settings on screen.

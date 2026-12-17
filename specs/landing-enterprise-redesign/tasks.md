@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-12-11 16:52
-updated: 2026-12-11 19:27
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — An enterprise landing page with concrete copy, real product views and a security section
@@ -41,4 +41,8 @@ updated: 2026-12-11 19:27
 | AC6 | `manual` | Agent check 2026-12-11 19:27: first Tab reaches the skip link; 34 focusable controls, all with the focus-visible ring class. Requester review pending. |
 
 - [x] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: landing-enterprise-redesign`.
+- [x] Confirm the commit trailer uses `Spec: landing-enterprise-redesign`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** AC5 and AC6 wait for the requester's look at the landing page.

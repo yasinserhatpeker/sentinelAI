@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: ml
 status: active
 created: 2026-12-10 08:56
-updated: 2026-12-10 09:25
+updated: 2026-12-18 00:07
 ---
 
 # Design — One incident per fault, working queue and CPU signals, and measured root-cause accuracy

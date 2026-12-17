@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-13 09:40
-updated: 2026-12-13 09:40
+updated: 2026-12-18 00:07
 ---
 
 # Design — Fault watchdog gets its control secret and survives one failed stop

@@ -16,6 +16,8 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
+from .callback_privacy import hide_callback_query
+
 _configured = False
 _lock = Lock()
 
@@ -60,7 +62,7 @@ def configure_telemetry() -> None:
             description="Messages waiting in the local Celery queue.",
         )
 
-        DjangoInstrumentor().instrument()
+        DjangoInstrumentor().instrument(request_hook=hide_callback_query)
         PsycopgInstrumentor().instrument()
         RedisInstrumentor().instrument()
         CeleryInstrumentor().instrument()

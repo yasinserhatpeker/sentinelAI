@@ -37,10 +37,23 @@ MIDDLEWARE = [
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "filters": {"request_id": {"()": "sentinel.common.middleware.RequestIdLogFilter"}},
-    "formatters": {"plain": {"format": "%(levelname)s %(name)s %(message)s request_id=%(request_id)s"}},
-    "handlers": {"console": {"class": "logging.StreamHandler", "filters": ["request_id"], "formatter": "plain"}},
-    "loggers": {"sentinel": {"handlers": ["console"], "level": os.environ.get("SENTINEL_LOG_LEVEL", "INFO"), "propagate": False}},
+    "filters": {
+        "request_id": {"()": "sentinel.common.middleware.RequestIdLogFilter"},
+        "callback_query": {"()": "sentinel.common.callback_privacy.CallbackQueryLogFilter"},
+    },
+    "formatters": {
+        "plain": {"format": "%(levelname)s %(name)s %(message)s request_id=%(request_id)s"},
+        "server": {"()": "django.utils.log.ServerFormatter", "format": "[{server_time}] {message}", "style": "{"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "filters": ["request_id"], "formatter": "plain"},
+        "server": {"class": "logging.StreamHandler", "filters": ["callback_query"], "formatter": "server"},
+    },
+    "loggers": {
+        "sentinel": {"handlers": ["console"], "level": os.environ.get("SENTINEL_LOG_LEVEL", "INFO"), "propagate": False},
+        # Django's development server lines, without the one-time code of a sign-in callback.
+        "django.server": {"handlers": ["server"], "level": "INFO", "propagate": False},
+    },
 }
 
 ROOT_URLCONF = "config.urls"

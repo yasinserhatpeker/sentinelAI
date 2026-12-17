@@ -3,10 +3,10 @@ slug: dashboard-saved-views-and-ownership
 title: Saved incident views, incident owner and a profile page
 author: Yasin Serhat Peker
 area: backend
-status: active
+status: done
 verification: full
 created: 2026-12-12 10:30
-updated: 2026-12-12 11:00
+updated: 2026-12-18 00:02
 branches: core-development
 ---
 

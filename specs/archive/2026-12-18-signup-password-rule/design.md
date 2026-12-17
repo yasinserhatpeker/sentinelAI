@@ -3,9 +3,9 @@ slug: signup-password-rule
 title: Sign-up password — new rule, password generator and strength meter
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 created: 2026-12-17 20:20
-updated: 2026-12-17 22:45
+updated: 2026-12-18 00:02
 ---
 
 # Design — Sign-up password — new rule, password generator and strength meter

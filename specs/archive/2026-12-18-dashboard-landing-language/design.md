@@ -3,9 +3,9 @@ slug: dashboard-landing-language
 title: A dashboard that speaks the same visual language as the landing page
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 created: 2026-12-12 15:40
-updated: 2026-12-12 16:10
+updated: 2026-12-18 00:07
 ---
 
 # Design — A dashboard that speaks the same visual language as the landing page
@@ -60,3 +60,27 @@ deviations, such as a running experiment, if it stays a notice.
 - Orange for deviation and red for critical must stay distinguishable for colour-blind
   readers. Every orange or red mark is paired with a word.
 - Removing borders can make dense areas harder to scan. The service table keeps its row rules.
+
+## Blocking decisions
+
+Written down on 2026-12-18 for the archive. The scope allows no new API field or endpoint.
+
+### Data ownership and retention
+
+- Status: `not_applicable: no stored data`
+
+### Authentication and query visibility
+
+- Status: `not_applicable: no endpoint or access change`
+
+### Mutation, audit and logging
+
+- Status: `not_applicable: presentation only, no new state change`
+
+### Telemetry contract and privacy
+
+- Status: `not_applicable: no telemetry change`
+
+### Operational safety
+
+- Status: `not_applicable: no job, retry or fault-injection change`

@@ -3,10 +3,10 @@ slug: incident-page-evidence
 title: Incident page evidence - what changed before, what is different, what happened
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 verification: full
 created: 2026-12-12 16:28
-updated: 2026-12-12 16:45
+updated: 2026-12-18 00:07
 branches: core-development
 ---
 
@@ -72,33 +72,33 @@ list.
 
 ## Acceptance criteria
 
-- [ ] AC1 - Each release in `context.deployments` appears in the "Deviation" section as one
+- [x] AC1 - Each release in `context.deployments` appears in the "Deviation" section as one
   sentence with service, release, and minutes before or after the start. A dependency's
   release says it is a dependency. With no release the block is hidden → `auto:test`
-- [ ] AC2 - The deviation chart draws a thin line at each release time inside the chart
+- [x] AC2 - The deviation chart draws a thin line at each release time inside the chart
   range, and its text alternative names the release → `auto:test`
-- [ ] AC3 - `GET /api/incidents/v1/<id>/difference/` returns `incident-difference.v1`: up to
+- [x] AC3 - `GET /api/incidents/v1/<id>/difference/` returns `incident-difference.v1`: up to
   five rows ranked by lift, each with dimension, value, share in the incident window,
   share in the normal window and the record counts behind them. Every row is traceable to
   the evidence query (window bounds, services, counts) → `auto:test`
-- [ ] AC4 - The difference endpoint returns rows only when both windows have at least the
+- [x] AC4 - The difference endpoint returns rows only when both windows have at least the
   minimum number of records, and otherwise says which window is short; it never invents a
   share → `auto:test`
-- [ ] AC5 - `GET /api/incidents/v1/<id>/similar/` returns `incident-similar.v1`: up to three
+- [x] AC5 - `GET /api/incidents/v1/<id>/similar/` returns `incident-similar.v1`: up to three
   earlier incidents in the same workspace and environment with the same root service and
   lead metric, newest first, each with started and resolved time, duration and how it was
   resolved. The incident itself is never listed → `auto:test`
-- [ ] AC6 - Both endpoints use the incident detail read access and its `environment` and
+- [x] AC6 - Both endpoints use the incident detail read access and its `environment` and
   `service` parameters. An incident in another workspace, another environment or without
   the requested service returns 404. Evidence outside the incident's services or windows
   never affects the difference rows → `auto:test`
-- [ ] AC7 - The "What happened" list shows every timeline entry and release as a plain
+- [x] AC7 - The "What happened" list shows every timeline entry and release as a plain
   sentence with time, in Turkish and English, outside the decision record → `auto:test`
-- [ ] AC8 - All new copy passes the copy guard (no semicolons, no label colons, no method or
+- [x] AC8 - All new copy passes the copy guard (no semicolons, no label colons, no method or
   detector names) → `auto:test`
-- [ ] AC9 - `npx vue-tsc --noEmit` and `npx vitest run` pass in `frontend/`, and the backend
+- [x] AC9 - `npx vue-tsc --noEmit` and `npx vitest run` pass in `frontend/`, and the backend
   test suite passes → `auto:check`
-- [ ] AC10 - On a demo incident with a release fault, the page shows the release sentence,
+- [x] AC10 - On a demo incident with a release fault, the page shows the release sentence,
   the chart line, a difference row naming the release and the plain timeline, in light
   Turkish and dark English → `manual:ui`
 

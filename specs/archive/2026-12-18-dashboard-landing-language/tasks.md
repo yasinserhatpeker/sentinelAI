@@ -3,9 +3,9 @@ slug: dashboard-landing-language
 title: A dashboard that speaks the same visual language as the landing page
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 created: 2026-12-12 15:40
-updated: 2026-12-12 16:10
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — A dashboard that speaks the same visual language as the landing page
@@ -29,3 +29,10 @@ themes and in both languages, and the landing screenshots show the new dashboard
 1. The sidebar stays and becomes lighter.
 2. Orange replaces the warning amber for deviation severity. Red stays only for critical.
 3. This spec runs before `interactive-overview`.
+
+## Verification record
+
+| Criterion | Tag | Evidence |
+|---|---|---|
+| AC1–AC7 | `manual:ui` | T1–T8 above, completed 2026-12-12: each changed page checked in both themes and languages |
+| AC1, AC4, AC7, AC8 | `auto:check` | 2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0. |

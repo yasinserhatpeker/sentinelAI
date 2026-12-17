@@ -3,9 +3,9 @@ slug: memory-pressure-detection
 title: Detect memory pressure that the Isolation Forest models miss
 author: Yasin Serhat Peker
 area: ml
-status: active
+status: done
 created: 2026-12-09 13:35
-updated: 2026-12-09 14:35
+updated: 2026-12-18 00:07
 ---
 
 # Design — Detect memory pressure that the Isolation Forest models miss

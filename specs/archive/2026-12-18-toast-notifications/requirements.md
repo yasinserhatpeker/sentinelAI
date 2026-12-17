@@ -3,10 +3,10 @@ slug: toast-notifications
 title: One toast system for action results across the application
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 verification: full
 created: 2026-12-05 20:26
-updated: 2026-12-05 20:37
+updated: 2026-12-18 00:07
 branches: feature/toast-notifications
 ---
 
@@ -68,14 +68,14 @@ coloured icon, the message, a close button and a thin timer bar at the bottom.
 
 ## Acceptance criteria
 
-- [ ] Store shows, stacks at most three, removes duplicates, dismisses and times out with pause on hover → `auto:test`
-- [ ] Error toasts use an assertive region and the others a polite one → `auto:test`
-- [ ] Undo on incident status works through the toast action → `auto:test`
-- [ ] `UndoToast.vue` and the screen-reader-only project notice are removed → `auto:check`
-- [ ] Suites, type check and build pass → `auto:check`
-- [ ] Toast matches the reference in light and dark themes, desktop and mobile → `manual:ui`
-- [ ] Each migrated message appears as a toast once per action → `manual:ui`
-- [ ] A failed sign-in shows one error toast and the login layout is otherwise unchanged → `manual:ui`
+- [x] Store shows, stacks at most three, removes duplicates, dismisses and times out with pause on hover → `auto:test`
+- [x] Error toasts use an assertive region and the others a polite one → `auto:test`
+- [x] Undo on incident status works through the toast action → `auto:test`
+- [x] `UndoToast.vue` and the screen-reader-only project notice are removed → `auto:check`
+- [x] Suites, type check and build pass → `auto:check`
+- [x] Toast matches the reference in light and dark themes, desktop and mobile → `manual:ui`
+- [x] Each migrated message appears as a toast once per action → `manual:ui`
+- [x] A failed sign-in shows one error toast and the login layout is otherwise unchanged → `manual:ui`
 
 ## Affected areas
 

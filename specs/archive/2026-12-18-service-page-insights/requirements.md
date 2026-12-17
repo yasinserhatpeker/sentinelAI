@@ -3,10 +3,10 @@ slug: service-page-insights
 title: Service page insights — release markers and comparison, shared cursor, range in the address with drag-select, local dependency map, plain checks and single-copy notes
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 verification: full
 created: 2026-12-13 12:40
-updated: 2026-12-13 13:05
+updated: 2026-12-18 00:02
 branches: feature/service-page-insights
 ---
 

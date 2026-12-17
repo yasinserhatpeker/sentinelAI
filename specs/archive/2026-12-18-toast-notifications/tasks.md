@@ -3,9 +3,9 @@ slug: toast-notifications
 title: One toast system for action results across the application
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 created: 2026-12-05 20:26
-updated: 2026-12-05 20:50
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — One toast system for action results across the application
@@ -41,3 +41,5 @@ updated: 2026-12-05 20:50
 
 - [x] Record every automatic command result.
 - [x] Confirm the commit trailer uses `Spec: toast-notifications`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.

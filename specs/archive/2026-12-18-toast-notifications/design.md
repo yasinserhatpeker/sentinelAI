@@ -3,9 +3,9 @@ slug: toast-notifications
 title: One toast system for action results across the application
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 created: 2026-12-05 20:26
-updated: 2026-12-05 20:37
+updated: 2026-12-18 00:07
 ---
 
 # Design — One toast system for action results across the application

@@ -3,10 +3,10 @@ slug: memory-pressure-detection
 title: Detect memory pressure that the Isolation Forest models miss
 author: Yasin Serhat Peker
 area: ml
-status: active
+status: done
 verification: full
 created: 2026-12-09 13:35
-updated: 2026-12-09 15:30
+updated: 2026-12-18 00:07
 branches: feature/memory-pressure-detection
 ---
 
@@ -57,12 +57,12 @@ features.
       not flagged →
       `auto:test`
 - [x] The backend test suite passes → `auto:test`
-- [ ] Retrained candidates' F1 and recall are recorded per service in `tasks.md`, next to
+- [x] Retrained candidates' F1 and recall are recorded per service in `tasks.md`, next to
       the 2026-12-09 baseline (recall 7/8, precision 1.0); `memory_pressure` on
       payments-api catches at least 1 of 2 windows → `manual:api`
-- [ ] The holdout has no false positives, and the calibration alert rate does not rise
+- [x] The holdout has no false positives, and the calibration alert rate does not rise
       above the 2026-12-09 models' rate → `manual:api`
-- [ ] New models are activated only after the user approves the numbers → `manual:api`
+- [x] New models are activated only after the user approves the numbers → `manual:api`
 
 ## Affected areas
 

@@ -3,9 +3,9 @@ slug: memory-pressure-detection
 title: Detect memory pressure that the Isolation Forest models miss
 author: Yasin Serhat Peker
 area: ml
-status: active
+status: done
 created: 2026-12-09 13:35
-updated: 2026-12-09 16:50
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — Detect memory pressure that the Isolation Forest models miss
@@ -54,4 +54,6 @@ Baseline: models activated 2026-12-09, holdout 05:29–06:46 UTC. Recall 7/8, pr
 | Score report command | `auto:test` | `test_fault_score_commands`: 8 tests pass, 5 new ones fail on the previous command. Backend suite 262 tests OK. Live run on the 2026-12-09 holdout reproduces recall 7/8, precision 1.000, F1 0.933, 2026-12-09 |
 
 - [x] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: memory-pressure-detection`.
+- [x] Confirm the commit trailer uses `Spec: memory-pressure-detection`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.

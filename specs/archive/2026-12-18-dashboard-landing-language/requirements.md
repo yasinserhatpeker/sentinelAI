@@ -3,10 +3,10 @@ slug: dashboard-landing-language
 title: A dashboard that speaks the same visual language as the landing page
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 verification: full
 created: 2026-12-12 15:40
-updated: 2026-12-12 16:10
+updated: 2026-12-18 00:07
 branches: core-development
 ---
 
@@ -42,24 +42,32 @@ Out of scope: new API fields or endpoints, the range comparison of `interactive-
 
 ## Acceptance criteria
 
-1. **AC1 — Sentence heads.** The overview, incident detail and service detail pages open with
+- [x] **AC1 — Sentence heads.** The overview, incident detail and service detail pages open with
    a sentence that states the current state in plain words. On the overview, a deviating
    service's name is the only orange text. When nothing deviates, the sentence says so with no
    orange.
-2. **AC2 — Orange means outside normal.** Signal orange (`--color-brand`) is used only for a
+   → `auto:test`, `manual:ui`
+- [x] **AC2 — Orange means outside normal.** Signal orange (`--color-brand`) is used only for a
    service, line, figure or time span that is outside its normal. Charts draw normal services
    in neutral greys and deviating services in orange. Critical severity keeps the danger colour.
-3. **AC3 — Rules instead of boxes.** Page sections are separated by hairline rules and space.
+   → `manual:ui`
+- [x] **AC3 — Rules instead of boxes.** Page sections are separated by hairline rules and space.
    No card sits inside another card. Lists are ruled rows without an outer box.
-4. **AC4 — Less chrome.** Status and severity read as text with a small dot. Suggested checks
+   → `manual:ui`
+- [x] **AC4 — Less chrome.** Status and severity read as text with a small dot. Suggested checks
    are a plain list without numbered circles. Row checkboxes appear only after the user
    chooses to select rows.
-5. **AC5 — The incident tells one story.** The incident detail is ordered under the same three
+   → `auto:test`, `manual:ui`
+- [x] **AC5 — The incident tells one story.** The incident detail is ordered under the same three
    headings the landing page uses: Deviation, Incident, First step.
-6. **AC6 — Honest notification tags.** A notification row shows the event ("opened",
+   → `manual:ui`
+- [x] **AC6 — Honest notification tags.** A notification row shows the event ("opened",
    "resolved") and the severity as separate words. A resolved event is never drawn in the
    danger colour, and a severity is never drawn in the success colour.
-7. **AC7 — Both themes and both languages.** Every changed page reads correctly in light and
+   → `manual:ui`
+- [x] **AC7 — Both themes and both languages.** Every changed page reads correctly in light and
    dark themes and in Turkish and English. Copy passes the existing copy guards.
-8. **AC8 — Checks.** Type check, unit tests and a manual look at each changed page in both
+   → `auto:test`, `manual:ui`
+- [x] **AC8 — Checks.** Type check, unit tests and a manual look at each changed page in both
    themes pass. The landing screenshots are recaptured after the change.
+   → `auto:check`, `manual:ui`

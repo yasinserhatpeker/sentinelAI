@@ -3,9 +3,9 @@ slug: incident-page-evidence
 title: Incident page evidence - what changed before, what is different, what happened
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 created: 2026-12-12 16:28
-updated: 2026-12-12 16:45
+updated: 2026-12-18 00:07
 ---
 
 # Design - Incident page evidence - what changed before, what is different, what happened

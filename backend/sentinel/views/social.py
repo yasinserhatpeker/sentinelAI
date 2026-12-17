@@ -1,7 +1,7 @@
-"""Sign in and sign up with Google and GitHub (spec social-sign-in).
+"""Sign in, sign up and connect with Google and GitHub (spec social-sign-in).
 
 The callback is a browser navigation, so every outcome is a redirect: to the dashboard, or to
-the sign-in page with a fixed error code.
+the sign-in or Profile page with a fixed error code.
 """
 
 from __future__ import annotations
@@ -19,12 +19,14 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import status
 from rest_framework.exceptions import APIException, Throttled
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .. import audit
 from ..auth import oidc, social
-from ..auth.permissions import dashboard_role
-from ..models import SocialIdentity
+from ..auth.permissions import IsDashboardUser, dashboard_role
+from ..models import ExternalIdentity, SocialIdentity
 from .auth import PublicAuthAPIView, _assert_same_site, create_account, email_in_use, start_session, take_signup_slot
 from .sso import client_limited
 
@@ -97,6 +99,7 @@ class SocialCallbackView(PublicAuthAPIView):
             flow = oidc.take_flow(request.COOKIES.get(FLOW_COOKIE), social.FLOW_CACHE_PREFIX)
         except oidc.SsoError as error:
             return _redirect(f"/login?social_error={_code(error)}")
+        linking = flow["mode"] == "link"
         email = ""
         try:
             provider = social.configured(name)
@@ -106,11 +109,16 @@ class SocialCallbackView(PublicAuthAPIView):
                 raise oidc.SsoError("sso_state_invalid")
             identity = social.finish(provider, flow, request.query_params)
             email = identity["email"]
+            if linking:
+                _link(name, identity, flow["user_id"])
+                return _redirect(f"/profil?social_linked={name}")
             user, created = _account(request, name, identity)
         except oidc.SsoError as error:
             code = _code(error)
             audit.record("account.social_refused", target_type="user",
                          summary={"provider": name, "code": code, "username_hash": audit.username_hash(email) if email else ""})
+            if linking:
+                return _redirect(f"/profil?social_error={code}")
             # Nothing the person came for is lost: the sign-in page gets it back for another try.
             destination = "/katil" if flow["invitation"] else flow["next"]
             return _redirect(f"/login?social_error={code}" + (f"&next={quote(destination, safe='')}" if destination else "")
@@ -153,3 +161,67 @@ def _account(request, name: str, identity: dict):
     except IntegrityError as error:  # The same person finished twice at once; the first one counts.
         raise oidc.SsoError("sso_state_invalid") from error
     return candidate, True
+
+
+def _link(name: str, identity: dict, user_id: int) -> None:
+    user = get_user_model().objects.filter(pk=user_id, is_active=True).first()
+    if user is None:
+        raise oidc.SsoError("sso_state_invalid")
+    connection = SocialIdentity.objects.filter(provider=name, subject=identity["sub"]).first()
+    if connection is not None and connection.user_id == user.pk:
+        _touch(connection, identity["email"])
+        return
+    try:
+        if connection is not None:
+            raise oidc.SsoError("sso_already_linked")
+        with transaction.atomic():
+            SocialIdentity.objects.create(provider=name, user=user, subject=identity["sub"], email_at_sign_in=identity["email"])
+            audit.record("account.social_linked", actor=user, target=user, target_type="user", summary={"provider": name})
+    except IntegrityError as error:
+        raise oidc.SsoError("sso_already_linked") from error
+
+
+# --- the Profile page ---------------------------------------------------------------------
+
+def _can_disconnect(user, connections: list[SocialIdentity], name: str) -> bool:
+    """Only while another way to sign in remains."""
+
+    usable = set(social.configured_names())
+    return (user.has_usable_password() or any(item.provider != name and item.provider in usable for item in connections)
+            or ExternalIdentity.objects.filter(user=user).exists())
+
+
+class SocialConnectionListView(APIView):
+    permission_classes = [IsAuthenticated, IsDashboardUser]
+
+    def get(self, request):
+        connections = {item.provider: item for item in SocialIdentity.objects.filter(user=request.user)}
+        usable = social.configured_names()
+        return Response({"results": [{
+            "provider": name, "available": name in usable, "connected": name in connections,
+            "email": connections[name].email_at_sign_in if name in connections else "",
+            "can_disconnect": name in connections and _can_disconnect(request.user, list(connections.values()), name),
+        } for name in settings.SOCIAL_PROVIDERS if name in usable or name in connections]})
+
+
+class SocialConnectionView(APIView):
+    permission_classes = [IsAuthenticated, IsDashboardUser]
+
+    def post(self, request, name):
+        if SocialIdentity.objects.filter(user=request.user, provider=name).exists():
+            raise SocialRejected("social_already_linked")
+        return _begin(social.configured(name), mode="link", user_id=request.user.pk)
+
+    def delete(self, request, name):
+        with transaction.atomic():
+            # Locked so two requests at once cannot remove the last two ways to sign in.
+            user = get_user_model().objects.select_for_update().get(pk=request.user.pk)
+            connections = list(SocialIdentity.objects.filter(user=user))
+            connection = next((item for item in connections if item.provider == name), None)
+            if connection is None:
+                return Response(status=status.HTTP_204_NO_CONTENT)
+            if not _can_disconnect(user, connections, name):
+                raise SocialRejected("social_last_method")
+            connection.delete()
+            audit.record("account.social_unlinked", actor=user, target=user, target_type="user", summary={"provider": name})
+        return Response(status=status.HTTP_204_NO_CONTENT)

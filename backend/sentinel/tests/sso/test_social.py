@@ -102,6 +102,10 @@ class Fixtures(TestCase):
         self.assertEqual(response["Location"], f"{SITE}{page}?social_error={code}")
         self.assertNotIn("sentinel_refresh", response.cookies)
 
+    def connect(self, user, provider="google"):
+        response = self.client.post(f"/api/auth/v1/social/connections/{provider}/", HTTP_AUTHORIZATION=bearer_token(user))
+        return self.come_back(self.query_of(response), provider) if response.status_code == 200 else response
+
     def password_user(self, email="owner@acme.test"):
         user = User.objects.create_user(username=email, email=email, password="Lovelace-Engine-1843")
         workspace = Workspace.objects.create(name=email, slug=email.split("@")[0], plan=Workspace.Plan.FREE)
@@ -275,6 +279,64 @@ class PrivacyTests(Fixtures):
         self.assertNotIn("github-secret-value", str(query))
         with override_settings(SOCIAL_PROVIDERS={}):
             self.assert_refused(self.come_back(query, "github"), "social_unavailable")
+
+
+class ConnectionTests(Fixtures):
+    def rows(self, user):
+        response = self.client.get("/api/auth/v1/social/connections/", HTTP_AUTHORIZATION=bearer_token(user))
+        return {row["provider"]: row for row in response.json()["results"]}
+
+    def disconnect(self, user, provider="google"):
+        return self.client.delete(f"/api/auth/v1/social/connections/{provider}/", HTTP_AUTHORIZATION=bearer_token(user))
+
+    def test_connect_then_sign_in_then_disconnect(self):
+        owner = self.password_user()
+        for provider in ("google", "github"):
+            response = self.connect(owner, provider)
+            self.assertEqual(response["Location"], f"{SITE}/profil?social_linked={provider}")
+            self.assertNotIn("sentinel_refresh", response.cookies)
+        rows = self.rows(owner)
+        self.assertTrue(all(row["connected"] and row["can_disconnect"] for row in rows.values()))
+        self.assertEqual(rows["google"]["email"], "ayse@acme.test")
+        self.assertEqual(self.round_trip()["Location"], f"{SITE}/panel")
+        self.assertEqual(self.disconnect(owner).status_code, 204)
+        self.assertFalse(self.rows(owner)["google"]["connected"])
+        self.assertEqual(list(AuditEntry.objects.filter(action__startswith="account.social_").order_by("occurred_at").values_list("action", flat=True)),
+                         ["account.social_linked", "account.social_linked", "account.social_unlinked"])
+
+    def test_an_account_connected_to_someone_else_is_refused(self):
+        self.connect(self.password_user("first@acme.test"))
+        second = self.password_user("second@acme.test")
+        self.assert_refused(self.connect(second), "social_already_linked", page="/profil")
+        self.assertFalse(SocialIdentity.objects.filter(user=second).exists())
+
+    def test_one_account_per_provider(self):
+        owner = self.password_user()
+        self.connect(owner)
+        again = self.connect(owner)
+        self.assertEqual((again.status_code, again.json()["error"]["code"]), (400, "social_already_linked"))
+
+    def test_the_last_way_to_sign_in_cannot_be_disconnected(self):
+        self.round_trip("google")
+        user = User.objects.get()
+        self.assertFalse(self.rows(user)["google"]["can_disconnect"])
+        refused = self.disconnect(user)
+        self.assertEqual((refused.status_code, refused.json()["error"]["code"]), (400, "social_last_method"))
+        self.connect(user, "github")
+        self.assertEqual(self.disconnect(user, "google").status_code, 204)
+        self.assertEqual(self.disconnect(user, "github").status_code, 400)
+
+    def test_a_provider_that_is_off_does_not_count_as_a_way_to_sign_in(self):
+        self.round_trip("google")
+        user = User.objects.get()
+        self.connect(user, "github")
+        with override_settings(SOCIAL_PROVIDERS={"google": PROVIDERS["google"], "github": ("", "")}):
+            self.assertEqual(self.disconnect(user, "google").status_code, 400)
+
+    def test_connections_need_a_session(self):
+        for method in ("get", "post", "delete"):
+            path = "/api/auth/v1/social/connections/" + ("" if method == "get" else "google/")
+            self.assertEqual(getattr(self.client, method)(path).status_code, 401)
 
 
 class CallbackPrivacyTests(SimpleTestCase):

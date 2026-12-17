@@ -128,8 +128,8 @@ class WorkspaceScopeTests(TestCase):
             "TechnicalEvidenceIngestView", "DeploymentIngestView", "IngestPingView", "CsrfView", "LoginView", "RefreshView", "LogoutView", "SignupView",
             # Single sign-on: browser navigations before any session, and linking for the signed-in user.
             "SsoStartView", "SsoCallbackView", "SsoLinkView",
-            # Google and GitHub: before any session.
-            "SocialProvidersView", "SocialStartView", "SocialCallbackView",
+            # Google and GitHub: before any session, and the signed-in person's own connections.
+            "SocialProvidersView", "SocialStartView", "SocialCallbackView", "SocialConnectionListView", "SocialConnectionView",
             "WorkspaceListView",
             # Joins a project the caller is not a member of yet; the project comes from the token.
             "InvitationAcceptView",

@@ -1,7 +1,7 @@
 from django.urls import path
 from .views.audit import AuditExportView, AuditListView
 from .views.auth import CsrfView, LoginView, LogoutView, RefreshView, SignupView
-from .views.social import SocialCallbackView, SocialProvidersView, SocialStartView
+from .views.social import SocialCallbackView, SocialConnectionListView, SocialConnectionView, SocialProvidersView, SocialStartView
 from .views.sso import SsoCallbackView, SsoLinkView, SsoSettingsView, SsoStartView
 from .views.notifications import (
     ChannelDetailView,
@@ -58,6 +58,8 @@ urlpatterns = [
     path("auth/v1/sso/link/", SsoLinkView.as_view(), name="sso-link-v1"),
     path("auth/v1/sso/<slug:slug>/start/", SsoStartView.as_view(), name="sso-start-v1"),
     path("auth/v1/social/", SocialProvidersView.as_view(), name="social-providers-v1"),
+    path("auth/v1/social/connections/", SocialConnectionListView.as_view(), name="social-connection-list-v1"),
+    path("auth/v1/social/connections/<slug:name>/", SocialConnectionView.as_view(), name="social-connection-v1"),
     path("auth/v1/social/<slug:name>/start/", SocialStartView.as_view(), name="social-start-v1"),
     path("auth/v1/social/<slug:name>/callback/", SocialCallbackView.as_view(), name="social-callback-v1"),
     path("workspaces/v1/sso/", SsoSettingsView.as_view(), name="sso-settings-v1"),

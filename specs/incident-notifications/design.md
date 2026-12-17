@@ -6,7 +6,7 @@ area: backend
 status: active
 verification: full
 created: 2026-12-11 15:20
-updated: 2026-12-11 20:10
+updated: 2026-12-18 00:07
 branches: core-development
 ---
 

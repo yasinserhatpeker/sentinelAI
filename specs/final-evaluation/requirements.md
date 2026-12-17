@@ -6,7 +6,7 @@ area: ml
 status: active
 verification: full
 created: 2026-12-11 10:25
-updated: 2026-12-11 12:20
+updated: 2026-12-18 00:07
 branches: feature/final-evaluation → core-development
 ---
 
@@ -72,7 +72,7 @@ and the paper needs figures a reader can trust. Today:
 
 - [ ] The protocol file is committed before the first scored run, and every reported run
       names the protocol commit → `manual:review`
-- [ ] The engine's ranking puts the current root first and is deterministic → `auto:test`
+- [x] The engine's ranking puts the current root first and is deterministic → `auto:test`
 - [ ] RCAEval engine scoring covers all cases of the five archives with AC@1, AC@3, Avg@5,
       intervals, ablations and baselines, without network access → `auto:test` + `manual:cli`
 - [ ] At least three frozen-configuration live holdouts are scored with the listed metrics and

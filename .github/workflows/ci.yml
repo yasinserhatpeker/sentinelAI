@@ -87,7 +87,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check changed source whitespace
+      - name: Find the commit to compare with
+        id: compare
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -109,11 +110,35 @@ jobs:
             echo "Previous commit $base is not in the history; comparing with the parent commit."
             base="$(git rev-parse --verify --quiet "${HEAD_SHA}^" || true)"
           fi
-          if [[ -z "$base" ]]; then
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
+      # The rules are in specs/README.md. Commits are checked in pull requests only, where they
+      # can still be corrected.
+      - name: Check specs and the spec named by each commit
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE: ${{ steps.compare.outputs.base }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          python3 -m unittest discover -s specs
+          if [[ "$EVENT_NAME" == "pull_request" && -n "$BASE" ]]; then
+            python3 specs/check.py --commits "$BASE..$HEAD_SHA"
+          else
+            python3 specs/check.py
+          fi
+
+      - name: Check changed source whitespace
+        shell: bash
+        env:
+          BASE: ${{ steps.compare.outputs.base }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [[ -z "$BASE" ]]; then
             echo "No previous commit to compare; skipping the diff-only whitespace check."
             exit 0
           fi
-          git diff --check "$base" "$HEAD_SHA"
+          git diff --check "$BASE" "$HEAD_SHA"
 
       - name: Validate Docker Compose configuration
         run: docker compose --env-file .env.example config --quiet

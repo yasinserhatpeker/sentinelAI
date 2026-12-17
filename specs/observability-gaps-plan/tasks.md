@@ -3,9 +3,9 @@ slug: observability-gaps-plan
 title: Closing the gaps an observability buyer asks about, starting with alert rules and paging
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: draft
 created: 2026-12-12 12:05
-updated: 2026-12-12 12:40
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — Closing the gaps an observability buyer asks about, starting with alert rules and paging
@@ -36,3 +36,6 @@ updated: 2026-12-12 12:40
 
 - [ ] Record every automatic command result.
 - [ ] Confirm the commit trailer uses `Spec: observability-gaps-plan`.
+
+2026-12-18: set back to `draft`. It was activated on 2026-12-12 with all five blocking decisions still
+pending and no task started. It needs those decisions before any code.

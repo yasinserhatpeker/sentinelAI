@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-11 11:55
-updated: 2026-12-11 20:40
+updated: 2026-12-18 00:07
 ---
 
 # Design — Move the demo microservices out of the product

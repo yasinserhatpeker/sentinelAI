@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-11 14:20
-updated: 2026-12-11 15:30
+updated: 2026-12-18 00:07
 ---
 
 # Design — Workspace roles, member management and an audit trail

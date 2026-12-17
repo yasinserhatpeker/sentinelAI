@@ -6,7 +6,7 @@ area: platform
 status: active
 verification: full
 created: 2026-12-12 11:58
-updated: 2026-12-12 12:40
+updated: 2026-12-18 00:07
 branches: core-development
 ---
 
@@ -56,16 +56,16 @@ status flow; decision traceability (event IDs, model/version, configuration).
 
 ## Acceptance criteria
 
-- [ ] AC1 — Overview and service status return `recovering` for a service with an open or
+- [x] AC1 — Overview and service status return `recovering` for a service with an open or
   investigating incident and no fresh deviation; the overview deviating count includes it;
   contract version bumped → `auto:test`
-- [ ] AC2 — The incident detail payload exposes the stored deviations sorted by score and a
+- [x] AC2 — The incident detail payload exposes the stored deviations sorted by score and a
   `lead_metric`; the chart opens on `lead_metric` → `auto:test`
-- [ ] AC3 — Evidence rows never show a healthy-direction change as evidence; rows without a
+- [x] AC3 — Evidence rows never show a healthy-direction change as evidence; rows without a
   normal value are listed separately → `auto:test`
-- [ ] AC4 — The list, detail, notification and history titles come from one field → `auto:test`
-- [ ] AC5 — Each incident has a severity reason built from its lead deviation → `auto:test`
-- [ ] AC6 — Suggestion steps reference only stored evidence or related services; prompts and
+- [x] AC4 — The list, detail, notification and history titles come from one field → `auto:test`
+- [x] AC5 — Each incident has a severity reason built from its lead deviation → `auto:test`
+- [x] AC6 — Suggestion steps reference only stored evidence or related services; prompts and
   post-processing reject steps about logs or traces → `auto:test`
 - [ ] AC7 — Demo check: with an open incident on a recovered service, overview, service page
   and incident tell the same story in TR and EN, light and dark → `manual:ui`

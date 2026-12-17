@@ -79,3 +79,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | first-run-onboarding | First-run onboarding — setup first for an empty project, a guided connection and a page-by-page tour in Turkish and English | Yasin Serhat Peker | frontend | done | 13/12/2026 12:35 | specs/archive/2026-12-13-first-run-onboarding/ |
 | signup-password-rule | Sign-up password — new rule, password generator and strength meter | Yasin Serhat Peker | platform | active | 17/12/2026 20:20 | specs/signup-password-rule/ |
 | social-sign-in | Sign in and sign up with Google and GitHub | Yasin Serhat Peker | platform | active | 17/12/2026 22:58 | specs/social-sign-in/ |
+| configurable-sign-in-origins | Sign-in accepts the configured dashboard address | Yasin Serhat Peker | backend | active | 18/12/2026 00:18 | specs/configurable-sign-in-origins/ |

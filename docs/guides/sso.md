@@ -9,7 +9,8 @@ Keycloak and others).
 1. Set `SENTINEL_SSO_KEY` in `.env` (a Fernet key; see `.env.example`). Without it SSO cannot
    be set up and existing providers refuse sign-in; password sign-in is unaffected.
 2. `SENTINEL_PUBLIC_URL` must be the address people open the dashboard at. The redirect
-   address is `<SENTINEL_PUBLIC_URL>/api/auth/v1/sso/callback/`.
+   address is `<SENTINEL_PUBLIC_URL>/api/auth/v1/sso/callback/`. Every kind of sign-in is refused
+   from any other address.
 
 ## Project owner setup
 

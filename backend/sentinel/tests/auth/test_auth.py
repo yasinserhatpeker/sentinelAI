@@ -45,6 +45,12 @@ class SuperAdminLoginTests(TestCase):
         self.assertEqual(cookie["samesite"], "Lax")
         self.assertEqual(response["Cache-Control"], "no-store")
 
+    def test_password_set_under_an_older_rule_still_logs_in(self):
+        older = "older password without capitals"
+        self.admin.set_password(older)
+        self.admin.save(update_fields=["password"])
+        self.assertEqual(self.login(password=older).status_code, 200)
+
     def test_invalid_and_non_superuser_logins_share_the_same_generic_response(self):
         ordinary = get_user_model().objects.create_user(
             username="ordinary", email="ordinary@example.test", password=self.password

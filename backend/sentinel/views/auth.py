@@ -19,6 +19,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils.text import slugify
 from rest_framework.exceptions import APIException, Throttled
 
@@ -128,7 +129,7 @@ class LoginView(PublicAuthAPIView):
             audit.record("account.sign_in_failed", summary={"username_hash": audit.username_hash(identifier)})
             raise AuthenticationFailed("invalid_credentials")
         cache.delete(key)
-        audit.record("account.signed_in", actor=user, target=user, target_type="user")
+        audit.record("account.signed_in", actor=user, target=user, target_type="user", summary={"method": "password"})
         refresh = RefreshToken.for_user(user)
         return _set_refresh_cookie(Response(_session_payload(user, refresh.access_token)), refresh)
 
@@ -207,9 +208,40 @@ def _unique_workspace_slug(name: str) -> str:
     return slug
 
 
-def _signup_limit_key(request) -> str:
+def take_signup_slot(request) -> bool:
+    """Count one sign-up for this client address; False once the hourly limit is reached."""
+
     address = request.META.get("REMOTE_ADDR", "")
-    return f"signup-limit:{hashlib.sha256(address.encode()).hexdigest()}"
+    key = f"signup-limit:{hashlib.sha256(address.encode()).hexdigest()}"
+    if cache.get(key, 0) >= SIGNUP_LIMIT_PER_HOUR:
+        return False
+    cache.set(key, cache.get(key, 0) + 1, timeout=3600)
+    return True
+
+
+def email_in_use(email: str) -> bool:
+    return get_user_model().objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists()
+
+
+def create_account(candidate, *, password: str | None, workspace_name: str, method: str) -> Workspace:
+    """Save a new user with a free project they own. No password means provider sign-in only."""
+
+    with transaction.atomic():
+        candidate.set_password(password)  # None stores an unusable password.
+        candidate.save()
+        workspace = Workspace.objects.create(name=workspace_name, slug=_unique_workspace_slug(workspace_name), plan=Workspace.Plan.FREE)
+        WorkspaceMembership.objects.create(user=candidate, workspace=workspace, role=WorkspaceMembership.Role.OWNER)
+        audit.record("account.signed_up", actor=candidate, target=candidate, target_type="user", summary={"method": method})
+        audit.record("workspace.created", actor=candidate, workspace=workspace, target=workspace,
+                     summary={"name": workspace.name, "plan": workspace.plan})
+    logger.info("workspace_signup workspace=%s user=%s method=%s", workspace.slug, candidate.pk, method)
+    return workspace
+
+
+def start_session(response, user):
+    """An ordinary one-day session, the same for a password and a provider sign-in."""
+
+    return _set_refresh_cookie(response, RefreshToken.for_user(user))
 
 
 @method_decorator(csrf_protect, name="dispatch")
@@ -221,39 +253,25 @@ class SignupView(PublicAuthAPIView):
 
     def post(self, request):
         _assert_same_site(request)
-        key = _signup_limit_key(request)
-        if cache.get(key, 0) >= SIGNUP_LIMIT_PER_HOUR:
+        if not take_signup_slot(request):
             raise Throttled(detail="signup_throttled")
-        cache.set(key, cache.get(key, 0) + 1, timeout=3600)
 
         serializer = SignupSerializer(data=request.data)
         if not serializer.is_valid():
             raise SignupRejected("signup_email_invalid" if "email" in serializer.errors else "signup_fields_invalid")
         data = serializer.validated_data
         email = data["email"].strip().lower()
-        user_model = get_user_model()
-        if user_model.objects.filter(email__iexact=email).exists() or user_model.objects.filter(username__iexact=email).exists():
+        if email_in_use(email):
             raise SignupRejected("signup_email_taken")
-        candidate = user_model(username=email, email=email, first_name=data["name"][:150])
+        candidate = get_user_model()(username=email, email=email, first_name=data["name"][:150])
         try:
             validate_password(data["password"], user=candidate)
         except DjangoValidationError as error:
             raise SignupRejected("signup_password_weak") from error
         try:
-            with transaction.atomic():
-                candidate.set_password(data["password"])
-                candidate.save()
-                workspace = Workspace.objects.create(
-                    name=data["workspace_name"], slug=_unique_workspace_slug(data["workspace_name"]),
-                    plan=Workspace.Plan.FREE,
-                )
-                WorkspaceMembership.objects.create(user=candidate, workspace=workspace, role=WorkspaceMembership.Role.OWNER)
-                audit.record("account.signed_up", actor=candidate, target=candidate, target_type="user")
-                audit.record("workspace.created", actor=candidate, workspace=workspace, target=workspace,
-                             summary={"name": workspace.name, "plan": workspace.plan})
+            create_account(candidate, password=data["password"], workspace_name=data["workspace_name"], method="password")
         except IntegrityError as error:
             raise SignupRejected("signup_email_taken") from error
-        logger.info("workspace_signup workspace=%s user=%s", workspace.slug, candidate.pk)
         refresh = RefreshToken.for_user(candidate)
         response = Response(_session_payload(candidate, refresh.access_token), status=201)
         return _set_refresh_cookie(response, refresh)

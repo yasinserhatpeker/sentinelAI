@@ -37,10 +37,23 @@ MIDDLEWARE = [
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "filters": {"request_id": {"()": "sentinel.common.middleware.RequestIdLogFilter"}},
-    "formatters": {"plain": {"format": "%(levelname)s %(name)s %(message)s request_id=%(request_id)s"}},
-    "handlers": {"console": {"class": "logging.StreamHandler", "filters": ["request_id"], "formatter": "plain"}},
-    "loggers": {"sentinel": {"handlers": ["console"], "level": os.environ.get("SENTINEL_LOG_LEVEL", "INFO"), "propagate": False}},
+    "filters": {
+        "request_id": {"()": "sentinel.common.middleware.RequestIdLogFilter"},
+        "callback_query": {"()": "sentinel.common.callback_privacy.CallbackQueryLogFilter"},
+    },
+    "formatters": {
+        "plain": {"format": "%(levelname)s %(name)s %(message)s request_id=%(request_id)s"},
+        "server": {"()": "django.utils.log.ServerFormatter", "format": "[{server_time}] {message}", "style": "{"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "filters": ["request_id"], "formatter": "plain"},
+        "server": {"class": "logging.StreamHandler", "filters": ["callback_query"], "formatter": "server"},
+    },
+    "loggers": {
+        "sentinel": {"handlers": ["console"], "level": os.environ.get("SENTINEL_LOG_LEVEL", "INFO"), "propagate": False},
+        # Django's development server lines, without the one-time code of a sign-in callback.
+        "django.server": {"handlers": ["server"], "level": "INFO", "propagate": False},
+    },
 }
 
 ROOT_URLCONF = "config.urls"
@@ -121,9 +134,9 @@ AUTHENTICATION_BACKENDS = ["sentinel.auth.backends.UsernameOrEmailBackend"]
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.BCryptSHA256PasswordHasher"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {"NAME": "sentinel.auth.passwords.PasswordCharactersValidator"},
 ]
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=10), "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
@@ -151,7 +164,13 @@ NOTIFICATIONS_ENABLED = os.environ.get("SENTINEL_NOTIFICATIONS_ENABLED", "true")
 # unaffected. ALLOW_PRIVATE_ISSUER lets a local Keycloak be used for testing.
 SSO_KEY = os.environ.get("SENTINEL_SSO_KEY", "")
 SSO_ALLOW_PRIVATE_ISSUER = os.environ.get("SENTINEL_SSO_ALLOW_PRIVATE_ISSUER", "").lower() == "true"
-# The dashboard address used in message links and as the SSO redirect origin.
+# Google and GitHub sign-in (spec social-sign-in): client ID and secret of this installation's
+# own app at each provider. A provider with either value empty is off.
+SOCIAL_PROVIDERS = {
+    "google": (os.environ.get("SENTINEL_GOOGLE_CLIENT_ID", ""), os.environ.get("SENTINEL_GOOGLE_CLIENT_SECRET", "")),
+    "github": (os.environ.get("SENTINEL_GITHUB_CLIENT_ID", ""), os.environ.get("SENTINEL_GITHUB_CLIENT_SECRET", "")),
+}
+# The dashboard address used in message links and as the redirect origin of every provider sign-in.
 PUBLIC_URL = os.environ.get("SENTINEL_PUBLIC_URL", "http://localhost:5174").rstrip("/")
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False

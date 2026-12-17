@@ -1,3 +1,5 @@
+import type { LocationQuery } from "vue-router";
+
 import { stashInvitation } from "../workspace/invitation";
 
 /**
@@ -44,8 +46,11 @@ export function anomaliesRedirect(query: Record<string, unknown>): { path: strin
  * An invitation link `/katil#<token>`: keep the token in memory and continue to `/katil`
  * without it, so no later redirect can copy it into a `?next=` query or the history.
  */
-export function invitationRedirect(to: { name?: unknown; hash: string }): { name: "join"; replace: true } | null {
-  if (to.name !== "join" || to.hash.length <= 1) return null;
+export function invitationRedirect(to: { name?: unknown; hash: string; query?: LocationQuery }): { name: "join" | "login"; query?: LocationQuery; replace: true } | null {
+  if (to.hash.length <= 1) return null;
+  // A refused Google or GitHub sign-in returns the invitation to the sign-in page the same way.
+  const returned = to.name === "login" && to.query?.next === "/katil";
+  if (to.name !== "join" && !returned) return null;
   stashInvitation(to.hash.slice(1));
-  return { name: "join", replace: true };
+  return returned ? { name: "login", query: to.query, replace: true } : { name: "join", replace: true };
 }

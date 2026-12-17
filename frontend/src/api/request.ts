@@ -13,7 +13,7 @@ export async function request<T>(path: string, token: string, options: RequestIn
     const body = (await response.json().catch(() => null)) as { error?: { code?: string } } | null;
     throw new TelemetryApiError(body?.error?.code ?? "request_failed", response.status, "Analysis request failed");
   }
-  return response.json() as Promise<T>;
+  return (response.status === 204 ? undefined : response.json()) as Promise<T>;
 }
 
 export function scoped(path: string, scope: AnalysisScope): string {

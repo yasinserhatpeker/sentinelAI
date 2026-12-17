@@ -15,6 +15,11 @@ export function hasPendingInvitation(): boolean {
   return pending !== "";
 }
 
+/** For a sign-in that leaves the app: the server carries the token and returns it. */
+export function pendingInvitation(): string {
+  return pending;
+}
+
 export function takePendingInvitation(): string {
   const token = pending;
   pending = "";

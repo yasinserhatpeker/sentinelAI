@@ -176,7 +176,7 @@ class SsoSettingsView(WorkspaceScopedView):
 
 # --- browser flow -----------------------------------------------------------------------
 
-def _client_limited(request) -> bool:
+def client_limited(request) -> bool:
     key = "sso-limit:" + hashlib.sha256(request.META.get("REMOTE_ADDR", "").encode()).hexdigest()
     count = cache.get(key, 0) + 1
     cache.set(key, count, 60)
@@ -207,7 +207,7 @@ def _usable_provider(slug: str) -> IdentityProvider | None:
 
 class SsoStartView(PublicAuthAPIView):
     def get(self, request, slug):
-        if _client_limited(request):
+        if client_limited(request):
             return _to_login("sso_rate_limited")
         provider = _usable_provider(str(slug).strip().lower()[:48])
         if provider is None:
@@ -302,7 +302,7 @@ def _account(provider: IdentityProvider, identity: dict, flow: dict):
 
 class SsoCallbackView(PublicAuthAPIView):
     def get(self, request):
-        if _client_limited(request):
+        if client_limited(request):
             return _to_login("sso_rate_limited")
         try:
             flow = oidc.take_flow(request.COOKIES.get(FLOW_COOKIE))

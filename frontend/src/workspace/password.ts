@@ -73,7 +73,7 @@ function randomBelow(limit: number): number {
   return byte[0]! % limit;
 }
 
-export function generatePassword(): string {
+function drawPassword(): string {
   const pick = (characters: string) => characters[randomBelow(characters.length)]!;
   const all = GENERATOR_GROUPS.join("");
   const characters = GENERATOR_GROUPS.map(pick);
@@ -83,4 +83,11 @@ export function generatePassword(): string {
     [characters[index], characters[other]] = [characters[other]!, characters[index]!];
   }
   return characters.join("");
+}
+
+/** Drawn again in the rare case that chance puts sequences such as "abc" in it. */
+export function generatePassword(): string {
+  let password = drawPassword();
+  while (passwordStrength(password) !== "strong") password = drawPassword();
+  return password;
 }

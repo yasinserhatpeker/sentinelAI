@@ -221,6 +221,31 @@ class SignupTests(TestCase):
         self.assertEqual((weak.status_code, weak.json()["error"]["code"]), (400, "signup_password_weak"))
         self.assertEqual(get_user_model().objects.count(), 1)
 
+    def test_password_rule_accepts_eight_characters_with_a_capital_and_a_special_character(self):
+        # The last one has the format the sign-up page generates.
+        for index, password in enumerate(("kavun-Z7", "Şeker#42", "İnci+908", "fK7#tWm9$Rq2?xHb")):
+            with self.subTest(password=password):
+                cache.clear()
+                self.assertEqual(self.signup(email=f"ok{index}@example.test", password=password).status_code, 201)
+
+    def test_password_rule_refuses_missing_parts_common_and_similar_passwords(self):
+        refused = {
+            "seven characters": "kavu-Z7",
+            "no capital letter": "kavun-z7",
+            "no special character": "kavunZ78",
+            "a space is not special": "kavun Z7",
+            "a Turkish letter is not special": "kavunZğ7",
+            "common": "P@ssw0rd",
+            "close to the name": "Lovelace!",
+            "close to the email": "Babbage!",
+        }
+        for reason, password in refused.items():
+            with self.subTest(reason=reason):
+                cache.clear()
+                response = self.signup(email="charles.babbage@example.test", password=password, name="Lovelace")
+                self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "signup_password_weak"))
+        self.assertEqual(get_user_model().objects.count(), 0)
+
     def test_csrf_is_required(self):
         response = APIClient(enforce_csrf_checks=True).post("/api/auth/signup/", {
             "name": "Ada", "email": "x@example.test", "password": "Lovelace-Engine-1843", "workspace_name": "X",

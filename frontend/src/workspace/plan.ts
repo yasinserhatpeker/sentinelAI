@@ -187,7 +187,7 @@ export function collectorSnippet(origin: string): string {
 const signupMessages: Record<"tr" | "en", Record<string, string>> = {
   tr: {
     signup_email_taken: "Bu e-posta ile zaten bir hesap var. Giriş yapmayı deneyin.",
-    signup_password_weak: "Parola en az 12 karakter olmalı, yaygın ya da yalnızca rakamdan oluşan bir parola seçmeyin.",
+    signup_password_weak: "Parola en az 8 karakter olmalı, bir büyük harf ve bir özel karakter içermeli. Yaygın ya da adınıza benzeyen bir parola seçmeyin.",
     signup_email_invalid: "Geçerli bir e-posta adresi yazın.",
     signup_fields_invalid: "Tüm alanları doldurun.",
     signup_throttled: "Çok fazla deneme yapıldı. Bir saat sonra tekrar deneyin.",
@@ -195,7 +195,7 @@ const signupMessages: Record<"tr" | "en", Record<string, string>> = {
   },
   en: {
     signup_email_taken: "An account with this email already exists. Try signing in.",
-    signup_password_weak: "Use at least 12 characters, and avoid common or numbers-only passwords.",
+    signup_password_weak: "Use at least 8 characters with a capital letter and a special character. Avoid common passwords or ones close to your name.",
     signup_email_invalid: "Enter a valid email address.",
     signup_fields_invalid: "Fill in all the fields.",
     signup_throttled: "Too many attempts. Try again in an hour.",

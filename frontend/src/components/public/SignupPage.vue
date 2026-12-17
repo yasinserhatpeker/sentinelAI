@@ -5,6 +5,7 @@ import { useRouter } from "vue-router";
 
 import { useSessionStore } from "../../stores/session";
 import { useToastStore } from "../../stores/toast";
+import { generatePassword, meetsPasswordRule, passwordStrength, STRENGTH_LEVELS } from "../../workspace/password";
 import { signupMessage } from "../../workspace/plan";
 import { hasPendingInvitation } from "../../workspace/invitation";
 
@@ -16,6 +17,8 @@ const copy = {
     formTitle: "Hesap oluşturun", or: "ya da",
     google: "Google ile kayıt ol", github: "GitHub ile kayıt ol", googleSoon: "Google ile kayıt yakında açılacak.", githubSoon: "GitHub ile kayıt yakında açılacak.",
     name: "Ad soyad", email: "E-posta", password: "Parola",
+    generate: "Parola oluştur", copy: "Kopyala", copied: "Parola kopyalandı.", copyFailed: "Parola kopyalanamadı. Alandan seçip kopyalayın.",
+    strength: "Parola gücü", levels: { weak: "Zayıf", fair: "Orta", good: "İyi", strong: "Güçlü" },
     show: "Göster", hide: "Gizle", submit: "Ücretsiz hesap oluştur", submitting: "Hesap oluşturuluyor",
     haveAccount: "Zaten hesabınız var mı?",
   },
@@ -24,6 +27,8 @@ const copy = {
     formTitle: "Create your account", or: "or",
     google: "Sign up with Google", github: "Sign up with GitHub", googleSoon: "Sign-up with Google is coming soon.", githubSoon: "Sign-up with GitHub is coming soon.",
     name: "Full name", email: "Email", password: "Password",
+    generate: "Generate", copy: "Copy", copied: "Password copied.", copyFailed: "We couldn't copy the password. Select it in the field and copy it.",
+    strength: "Password strength", levels: { weak: "Weak", fair: "Fair", good: "Good", strong: "Strong" },
     show: "Show", hide: "Hide", submit: "Create free account", submitting: "Creating account",
     haveAccount: "Already have an account?",
   },
@@ -36,8 +41,34 @@ const showPassword = ref(false);
 const loading = ref(false);
 const errorCode = ref("");
 
+const generated = ref("");
+const strength = computed(() => passwordStrength(form.password, [form.name, form.email]));
+const strengthLevel = computed(() => STRENGTH_LEVELS.indexOf(strength.value) + 1);
+const strengthFill = { weak: "bg-[#b42318]", fair: "bg-[#b06a1c]", good: "bg-[#4c8a5f]", strong: "bg-[#176f52]" } as const;
+
+function generate() {
+  generated.value = generatePassword();
+  form.password = generated.value;
+  showPassword.value = true;
+  if (errorCode.value === "signup_password_weak") errorCode.value = "";
+}
+
+async function copyPassword() {
+  try {
+    await navigator.clipboard.writeText(form.password);
+    toasts.success(t.value.copied);
+  } catch {
+    toasts.error(t.value.copyFailed);
+  }
+}
+
 async function submit() {
   errorCode.value = "";
+  // Every request counts towards the hourly sign-up limit, so a password outside the rule is not sent.
+  if (!meetsPasswordRule(form.password)) {
+    errorCode.value = "signup_password_weak";
+    return;
+  }
   loading.value = true;
   try {
     await session.signUp({ name: form.name, email: form.email, password: form.password, workspace_name: form.name });
@@ -54,6 +85,7 @@ const toasts = useToastStore();
 function soon(message: string) { toasts.info(message); }
 const inputClass = "min-h-[42px] w-full min-w-0 rounded-lg border border-[#ddd1c2] bg-[#fffdfa] px-3.5 text-[14px] font-normal text-[#262522] placeholder:text-[#8f8b84] focus:border-sentinel-accent focus:outline-none focus:ring-3 focus:ring-sentinel-accent/15";
 const labelClass = "grid gap-[7px] text-sm font-semibold text-[#66635d]";
+const textButtonClass = "rounded border-0 bg-transparent py-1 text-xs font-bold text-[#4a4742] transition-colors hover:text-[#1c1b19]";
 const ghostClass = "flex min-h-[42px] w-full items-center justify-center gap-2.5 rounded-lg border border-[#ddd1c2] bg-[#fffdfa] px-4 text-[14px] font-semibold text-[#1c1b19] transition-colors hover:border-sentinel-accent";
 </script>
 
@@ -66,10 +98,22 @@ const ghostClass = "flex min-h-[42px] w-full items-center justify-center gap-2.5
         <label :class="labelClass">{{ t.name }}<input v-model.trim="form.name" required autocomplete="name" maxlength="96" :class="inputClass" /></label>
         <label :class="labelClass">{{ t.email }}<input v-model.trim="form.email" required type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" :class="inputClass" /></label>
         <div :class="labelClass">
-          <label for="signup-password">{{ t.password }}</label>
+          <div class="flex items-center justify-between gap-3">
+            <label for="signup-password">{{ t.password }}</label>
+            <div class="flex gap-3">
+              <button v-if="generated && form.password === generated" type="button" :class="textButtonClass" @click="copyPassword">{{ t.copy }}</button>
+              <button type="button" :class="textButtonClass" @click="generate">{{ t.generate }}</button>
+            </div>
+          </div>
           <div class="relative">
-            <input id="signup-password" v-model="form.password" required minlength="12" maxlength="128" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" :class="[inputClass, 'pr-[76px]']" />
+            <input id="signup-password" v-model="form.password" required maxlength="128" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" :class="[inputClass, 'pr-[76px]']" />
             <button type="button" class="absolute top-1/2 right-[7px] min-h-[34px] -translate-y-1/2 rounded-md border-0 bg-transparent px-2 text-xs font-bold text-[#4a4742]" :aria-pressed="showPassword" @click="showPassword = !showPassword">{{ showPassword ? t.hide : t.show }}</button>
+          </div>
+          <div v-if="form.password" class="flex items-center gap-3">
+            <div class="grid flex-1 grid-cols-4 gap-1" role="meter" :aria-label="t.strength" aria-valuemin="0" aria-valuemax="4" :aria-valuenow="strengthLevel" :aria-valuetext="t.levels[strength]">
+              <span v-for="segment in 4" :key="segment" class="h-1 rounded-full" :class="segment <= strengthLevel ? strengthFill[strength] : 'bg-[#ddd1c2]'"></span>
+            </div>
+            <span class="min-w-10 text-right text-xs font-semibold text-[#4a4742]" aria-live="polite">{{ t.levels[strength] }}</span>
           </div>
         </div>
         <button type="submit" class="mt-2 min-h-[42px] rounded-lg border border-sentinel-primary bg-sentinel-primary px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#3d3a35] disabled:cursor-wait disabled:opacity-65" :disabled="loading">{{ loading ? t.submitting : t.submit }}</button>

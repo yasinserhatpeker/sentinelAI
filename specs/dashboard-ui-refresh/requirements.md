@@ -6,7 +6,7 @@ area: frontend
 status: active
 verification: full
 created: 2026-12-11 19:35
-updated: 2026-12-11 20:20
+updated: 2026-12-18 00:07
 branches: feature/dashboard-ui-refresh
 ---
 

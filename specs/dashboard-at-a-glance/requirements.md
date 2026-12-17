@@ -6,7 +6,7 @@ area: frontend
 status: active
 verification: full
 created: 2026-12-13 10:03
-updated: 2026-12-13 12:10
+updated: 2026-12-18 00:07
 branches: feature/dashboard-at-a-glance
 ---
 
@@ -82,33 +82,33 @@ plain-language rules (no first person, no method or detector names).
 
 ## Acceptance criteria
 
-- [ ] AC1 — The status line picks the first matching state in the order above and
+- [x] AC1 — The status line picks the first matching state in the order above and
       links to what it names; with no data it shows nothing rather than "Her şey normal"
       → `auto:test`
 - [ ] AC2 — Deviation map rows expose a text total and an accessible name with the
       deviating spans; levels differ by pattern as well as shade; adjacent levels have
       ≥ 3:1 contrast in light and dark → `auto:test` + `manual:ui`
-- [ ] AC3 — Incident header text covers open, calm (last deviation older than 5 min),
+- [x] AC3 — Incident header text covers open, calm (last deviation older than 5 min),
       investigating and resolved, in TR and EN, and updates each minute without a fetch
       → `auto:test`
-- [ ] AC4 — On wide screens the incident head stays visible while the detail scrolls,
+- [x] AC4 — On wide screens the incident head stays visible while the detail scrolls,
       and the section links move focus to their sections → `manual:ui`
 - [ ] AC5 — At 375 px the take/assign and resolve actions are in a fixed bottom bar
       that does not cover the last content and respects the safe-area inset → `manual:ui`
-- [ ] AC6 — Incident rows show relative time and duration; older than 24 h shows the
+- [x] AC6 — Incident rows show relative time and duration; older than 24 h shows the
       date → `auto:test`
 - [ ] AC7 — Notification links (Slack, Teams, inbox) end with `?kaynak=bildirim`; on such
       a visit to an open incident focus lands on the primary action and the parameter is
       removed from the address; for a resolved incident or a viewer nothing extra happens
       → `auto:test` (backend message test and frontend test) + `manual:ui`
-- [ ] AC8 — Copy guard passes: no first person, no method/detector names, TR and EN
+- [x] AC8 — Copy guard passes: no first person, no method/detector names, TR and EN
       present for every new string → `auto:test`
-- [ ] AC9 — `npx vitest run`, `npx vue-tsc --noEmit` and the backend notification tests
+- [x] AC9 — `npx vitest run`, `npx vue-tsc --noEmit` and the backend notification tests
       pass → `auto:check`
 - [ ] AC10 — Every changed screen checked at 1440, 1024 and 375 px, light and dark,
       TR and EN, with "Hareketi azalt" on → `manual:ui`
 
-- [ ] AC11 — (added 2026-12-13 at the requester's request: "the overview chart is a tangle, the
+- [x] AC11 — (added 2026-12-13 at the requester's request: "the overview chart is a tangle, the
   colours look the same") The overview chart opens with one row per service, each on its own
   scale, with the service name, a written row summary, deviating minutes as amber bands and the
   latest or pointed value on the right. A switch keeps the single combined chart; its choice is

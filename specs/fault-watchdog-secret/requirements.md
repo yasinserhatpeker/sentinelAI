@@ -6,7 +6,7 @@ area: platform
 status: active
 verification: full
 created: 2026-12-13 09:40
-updated: 2026-12-13 10:05
+updated: 2026-12-18 00:07
 branches: core-development
 ---
 

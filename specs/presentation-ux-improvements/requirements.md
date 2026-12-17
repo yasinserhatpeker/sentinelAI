@@ -6,7 +6,7 @@ area: frontend
 status: active
 verification: full
 created: 2026-12-05 14:35
-updated: 2026-12-09 14:45
+updated: 2026-12-18 00:07
 branches: feature/presentation-ux-improvements → main
 ---
 
@@ -80,31 +80,31 @@ The dashboard is shown at the thesis presentation on 10 December 2026. Six probl
 ## Acceptance criteria
 
 **Backend analysis**
-- [ ] `Service_4`, `SERVICE_4` and `service_4` in provider output are all restored to the real service name. Unknown indexes are left unchanged. → `auto:test`
-- [ ] A stored result that still contains an alias is served with the real name, and the stored row is not modified. → `auto:test`
-- [ ] The prompt contains no "state uncertainty" / "definitive diagnosis" wording. It keeps the no-automatic-remediation rule. New results carry `prompt_version`. → `auto:test`
-- [ ] The backend suite passes. → `auto:test`
+- [x] `Service_4`, `SERVICE_4` and `service_4` in provider output are all restored to the real service name. Unknown indexes are left unchanged. → `auto:test`
+- [x] A stored result that still contains an alias is served with the real name, and the stored row is not modified. → `auto:test`
+- [x] The prompt contains no "state uncertainty" / "definitive diagnosis" wording. It keeps the no-automatic-remediation rule. New results carry `prompt_version`. → `auto:test`
+- [x] The backend suite passes. → `auto:test`
 
 **Incident list**
-- [ ] The incident page opens on "Açık". Incidents older than 24 h are grouped under a closed "Daha eski olaylar" group. A selected old incident opens its group. → `auto:test` + `manual:ui`
+- [x] The incident page opens on "Açık". Incidents older than 24 h are grouped under a closed "Daha eski olaylar" group. A selected old incident opens its group. → `auto:test` + `manual:ui`
 
 **Live detection notice**
 - [ ] With an active experiment, the first anomaly/incident shows the notice once, on any dashboard page. Polling stops when no experiment is active. → `auto:test` + `manual:ui`
 
 **Spread diagram**
-- [ ] A two-or-more-service incident shows the diagram with the root in orange and arrows only for known dependencies. It has a text alternative. → `auto:test` + `manual:ui`
+- [x] A two-or-more-service incident shows the diagram with the root in orange and arrows only for known dependencies. It has a text alternative. → `auto:test` + `manual:ui`
 
 **Accessibility**
-- [ ] A scripted contrast and focus audit of ana-sayfa, genel-durum, servisler, olaylar and deneyler, in both themes, reports no failures. → `manual:ui`
+- [x] A scripted contrast and focus audit of ana-sayfa, genel-durum, servisler, olaylar and deneyler, in both themes, reports no failures. → `manual:ui`
 
 **Yesterday comparison**
-- [ ] The "Dün bu saatte" toggle draws the shifted series as dashed. Missing buckets show as gaps. → `auto:test` + `manual:ui`
+- [x] The "Dün bu saatte" toggle draws the shifted series as dashed. Missing buckets show as gaps. → `auto:test` + `manual:ui`
 
 **Plain end-user text**
 - [x] No rendered template interpolates record IDs, model versions, detector names or raw event codes, and copy carries no developer words; the guard test fails on the previous code. The incident record in the browser shows no UUID, hex ID or algorithm name. → `auto:test` + `manual:ui`
 
 **Checks**
-- [ ] `npx vitest run` and `npm run build` pass. → `auto:test`, `auto:check`
+- [x] `npx vitest run` and `npm run build` pass. → `auto:test`, `auto:check`
 
 ## Affected areas
 

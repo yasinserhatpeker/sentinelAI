@@ -3,10 +3,10 @@ slug: observability-gaps-plan
 title: Closing the gaps an observability buyer asks about, starting with alert rules and paging
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: draft
 verification: full
 created: 2026-12-12 12:05
-updated: 2026-12-12 12:40
+updated: 2026-12-18 00:07
 branches: core-development
 ---
 

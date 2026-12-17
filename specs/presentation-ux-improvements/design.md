@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-12-05 14:35
-updated: 2026-12-09 14:10
+updated: 2026-12-18 00:07
 ---
 
 # Design — Plain incident suggestions, a calmer incident list, live detection notice, spread diagram, accessibility and yesterday comparison

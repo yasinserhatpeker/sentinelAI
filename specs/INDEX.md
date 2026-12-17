@@ -69,7 +69,7 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | dashboard-ui-refresh | An enterprise-grade refresh of the signed-in dashboard in the landing page's visual language | Yasin Serhat Peker | frontend | active | 11/12/2026 20:20 | specs/dashboard-ui-refresh/ |
 | dashboard-saved-views-and-ownership | Saved incident views, incident owner and a profile page | Yasin Serhat Peker | backend | done | 18/12/2026 00:02 | specs/archive/2026-12-18-dashboard-saved-views-and-ownership/ |
 | incident-signal-consistency | One status across screens and incident evidence that matches its finding | Yasin Serhat Peker | platform | active | 12/12/2026 14:10 | specs/incident-signal-consistency/ |
-| observability-gaps-plan | Closing the gaps an observability buyer asks about, starting with alert rules and paging | Yasin Serhat Peker | platform | active | 12/12/2026 12:40 | specs/observability-gaps-plan/ |
+| observability-gaps-plan | Closing the gaps an observability buyer asks about, starting with alert rules and paging | Yasin Serhat Peker | platform | draft | 18/12/2026 00:07 | specs/observability-gaps-plan/ |
 | interactive-overview | An overview that narrows as you select and compares a chosen range with normal | Yasin Serhat Peker | frontend | draft | 12/12/2026 15:05 | specs/interactive-overview/ |
 | dashboard-landing-language | A dashboard that speaks the same visual language as the landing page | Yasin Serhat Peker | frontend | done | 18/12/2026 00:07 | specs/archive/2026-12-18-dashboard-landing-language/ |
 | incident-page-evidence | Incident page evidence - what changed before, what is different, what happened | Yasin Serhat Peker | platform | done | 18/12/2026 00:07 | specs/archive/2026-12-18-incident-page-evidence/ |

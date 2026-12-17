@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-12 11:58
-updated: 2026-12-12 12:40
+updated: 2026-12-18 00:07
 ---
 
 # Design — One status across screens and incident evidence that matches its finding
@@ -46,7 +46,7 @@ before storage; if none remain, no suggestion is shown and the panel says why.
 
 ### Data ownership and retention
 
-- Status: `pending`
+- Status: `confirmed` (requester, 2026-12-12, with the spec)
 - Scope, source and retention/deletion behaviour: derived fields only, from data already stored
   with the incident; retention unchanged.
 - Migration required: no if `severity_reason` and `title` are computed when the payload is built
@@ -54,7 +54,7 @@ before storage; if none remain, no suggestion is shown and the panel says why.
 
 ### Authentication and query visibility
 
-- Status: `pending`
+- Status: `confirmed` (requester, 2026-12-12, with the spec)
 - Access mode and scope: unchanged workspace and environment scope on every query.
 - Denial behaviour: unchanged.
 
@@ -64,7 +64,7 @@ before storage; if none remain, no suggestion is shown and the panel says why.
 
 ### Telemetry contract and privacy
 
-- Status: `pending`
+- Status: `confirmed` (requester, 2026-12-12, with the spec)
 - Schema/version and cardinality controls: `overview.v4`; incident detail schema bump.
 - Redaction and external-egress decision: the suggestion prompt gets fewer fields than today;
   redaction rules unchanged.

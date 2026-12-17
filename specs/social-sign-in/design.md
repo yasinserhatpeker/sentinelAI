@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-17 22:58
-updated: 2026-12-17 23:11
+updated: 2026-12-18 00:07
 ---
 
 # Design — Sign in and sign up with Google and GitHub

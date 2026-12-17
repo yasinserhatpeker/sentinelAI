@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-12-13 10:03
-updated: 2026-12-13 12:10
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — Dashboard at a glance
@@ -48,4 +48,10 @@ updated: 2026-12-13 12:10
 | AC10 (EN, reduced motion) | `manual:ui` | not checked on screen: switching language or theme saves to the signed-in account; EN copy shape is enforced by the typecheck |
 
 - [x] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: dashboard-at-a-glance`.
+- [x] Confirm the commit trailer uses `Spec: dashboard-at-a-glance`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** AC2 asks for 3:1 contrast between neighbouring levels, which the decision log shows is impossible
+for five steps, so the requester has to accept the patterns instead. AC5, AC7 and AC10 need an
+open incident, English and reduced motion on screen.

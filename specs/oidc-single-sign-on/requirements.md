@@ -6,7 +6,7 @@ area: backend
 status: active
 verification: full
 created: 2026-12-11 18:20
-updated: 2026-12-11 19:30
+updated: 2026-12-18 00:07
 branches: core-development
 ---
 
@@ -63,23 +63,23 @@ change.
 
 ## Acceptance criteria
 
-- [ ] An owner of an enterprise project can save, update and remove an OIDC provider.
+- [x] An owner of an enterprise project can save, update and remove an OIDC provider.
       Other roles and other plans are refused. The client secret is stored encrypted and
       never returned → `auto:test`
-- [ ] Saving checks the issuer: HTTPS only, discovery document reachable, no private or
+- [x] Saving checks the issuer: HTTPS only, discovery document reachable, no private or
       loopback address (unless `SENTINEL_SSO_ALLOW_PRIVATE_ISSUER=true` for local
       testing) → `auto:test`
-- [ ] The sign-in round trip sets the session only when state, PKCE, nonce, signature,
+- [x] The sign-in round trip sets the session only when state, PKCE, nonce, signature,
       issuer, audience and expiry all hold. Each failure redirects to the login page with
       a code and writes `sso.sign_in_refused` → `auto:test`
-- [ ] First sign-in creates the account and membership with the default or mapped role;
+- [x] First sign-in creates the account and membership with the default or mapped role;
       later sign-ins update the role from groups. "Only mapped groups" refuses others →
       `auto:test`
-- [ ] A sign-in whose email matches an existing local account is refused with
+- [x] A sign-in whose email matches an existing local account is refused with
       `sso_link_required`; linking from Ayarlar while signed in attaches it → `auto:test`
-- [ ] SSO refresh tokens stop after 8 hours. With "require SSO", password sessions get
+- [x] SSO refresh tokens stop after 8 hours. With "require SSO", password sessions get
       404 on that project except the break-glass owner → `auto:test`
-- [ ] Nothing from the provider is stored beyond the subject, the email and the time of
+- [x] Nothing from the provider is stored beyond the subject, the email and the time of
       the last sign-in. ID and access tokens are never stored or logged → `auto:test`
 - [ ] Sign-in works with a real provider (a local Keycloak, and one hosted tenant if
       available) → `manual:ui`

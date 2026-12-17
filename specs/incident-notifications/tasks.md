@@ -6,7 +6,7 @@ area: backend
 status: active
 verification: full
 created: 2026-12-11 15:20
-updated: 2026-12-11 20:10
+updated: 2026-12-18 00:07
 branches: core-development
 ---
 
@@ -47,11 +47,18 @@ branches: core-development
 | URL host rules | `auto:test` | `UrlRuleTests` |
 | URL never returned, logged or audited | `auto:test` | `ChannelApiTests.test_owner_adds_a_channel_and_the_url_never_comes_back` |
 | At most once per channel, incident, event | `auto:test` | `FanOutTests`, `DeliveryTests.test_success`, `EmitTests` |
+| Resolution only where the opening was sent | `auto:test` | `FanOutTests.test_resolution_only_where_the_opening_was_sent` |
+| Kill switch, missing key, scope | `auto:test` | `FanOutTests.test_kill_switch_stops_messages_not_the_inbox`, `ChannelApiTests.test_limit_and_missing_key`, `ChannelApiTests.test_edit_delete_and_scope` |
 | Message fields only | `auto:test` | `MessageTests` |
 | Retry and failure record | `auto:test` | `DeliveryTests` |
 | Frontend labels, types, i18n guard | `auto:test` | `frontend/tests/notifications/labels.test.ts`; frontend 167 OK, `vue-tsc` clean, 2026-12-11 |
 | Real Slack and Teams delivery | `manual:api` | pending |
 | Bildirimler and Ayarlar pages | `manual:ui` | pending |
 
-- [ ] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: incident-notifications`.
+- [x] Record every automatic command result.
+- [x] Confirm the commit trailer uses `Spec: incident-notifications`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** a real Slack and Teams channel, and the two pages on screen per role. E-mail and webhook
+(phase 2) were not started.

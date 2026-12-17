@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 
+import ConnectedAccountsCard from "../components/settings/ConnectedAccountsCard.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
 import { usePublicPreferences } from "../composables/public-preferences";
@@ -77,6 +78,7 @@ onMounted(async () => {
       </dl>
       <div><button type="submit" class="dash-btn" :disabled="!changed || saving">{{ saving ? copy().saving : copy().save }}</button></div>
     </form>
+    <ConnectedAccountsCard />
     <section class="dash-panel profile-card" :aria-label="`${copy().language}, ${copy().theme}`">
       <div class="profile-field">
         <span id="profile-language">{{ copy().language }}</span>

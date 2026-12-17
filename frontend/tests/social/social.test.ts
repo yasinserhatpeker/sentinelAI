@@ -4,6 +4,7 @@ import { socialProviders, startSocial } from "../../src/api/auth";
 import { setLocale } from "../../src/i18n";
 import { invitationRedirect } from "../../src/router/access";
 import { socialMessage, socialMessages } from "../../src/social/labels";
+import { getConnections, removeConnection, startConnection } from "../../src/social/service";
 import { pendingInvitation, takePendingInvitation } from "../../src/workspace/invitation";
 
 afterEach(() => { setLocale("tr"); vi.unstubAllGlobals(); });
@@ -36,6 +37,19 @@ describe("Google and GitHub requests", () => {
     expect(path).toBe("/api/auth/v1/social/google/start/");
     expect(JSON.parse(String(options?.body))).toEqual({ next: "/olaylar", invitation: "sntinv_a" });
     expect((options?.headers as Record<string, string>)["X-CSRFToken"]).toBe("csrf");
+  });
+
+  it("lists, starts and removes the signed-in person's connections", async () => {
+    const fetched = vi.fn(async (_path: string, options?: RequestInit) => options?.method === "DELETE"
+      ? { ok: true, status: 204, json: async () => { throw new Error("no body"); } }
+      : answer(options?.method === "POST" ? { redirect: "https://provider.example/" } : { results: [] }));
+    vi.stubGlobal("fetch", fetched);
+    expect((await getConnections("t")).results).toEqual([]);
+    expect((await startConnection("t", "github")).redirect).toBe("https://provider.example/");
+    await expect(removeConnection("t", "github")).resolves.toBeUndefined();
+    expect(fetched.mock.calls.map(([path, options]) => [options?.method ?? "GET", path])).toEqual([
+      ["GET", "/api/auth/v1/social/connections/"], ["POST", "/api/auth/v1/social/connections/github/"], ["DELETE", "/api/auth/v1/social/connections/github/"],
+    ]);
   });
 });
 

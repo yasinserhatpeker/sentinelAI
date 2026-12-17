@@ -52,6 +52,7 @@ SUMMARY_KEYS: dict[str, tuple[str, ...]] = {
     "model.activated": ("service", "model_version"),
     "account.signed_up": ("method",),
     "account.signed_in": ("method",),
+    "account.social_refused": ("provider", "code", "username_hash"),
     "account.signed_out": (),
     "account.sign_in_failed": ("username_hash",),
     "account.profile_updated": ("fields",),

@@ -29,7 +29,7 @@ Redis + Celery, OpenTelemetry, scikit-learn, a simple external LLM API, and Dock
 ## Spec lifecycle
 
 The full process is in `specs/README.md`; this is only a pointer. Significant work uses
-an English three-file spec. An agent opens it as `draft`, reports decisions, assumptions,
+an English three-file spec; work without any blocking decision may use a one-file light spec. An agent opens it as `draft`, reports decisions, assumptions,
 pending gates and open questions, then stops. Only explicit user approval changes it to
 `active` and permits implementation. When all acceptance criteria and archive checks pass,
 the spec moves to `specs/archive/YYYY-MM-DD-slug/` as `done`.
@@ -55,7 +55,7 @@ back to `core-development`. `core-development` is merged into `main` only when t
 asks. The CI checks `backend`, `frontend` and `runtime-smoke` must pass on both branches.
 Delete the source branch after its pull request is merged. Commit
 subjects are English and use `<type>: <short subject>`, followed by a `Spec: <slug>`
-trailer. A completed spec is archived only after its archive gate passes.
+trailer, or `Spec: none (<reason>)`. CI checks this and the spec rules with `specs/check.py`. A completed spec is archived only after its archive gate passes.
 
 Agents never generate or commit migration files. A required model-state change is
 recorded in its spec; local Docker development generates migrations per environment

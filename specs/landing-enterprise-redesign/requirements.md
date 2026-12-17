@@ -6,7 +6,7 @@ area: frontend
 status: active
 verification: full
 created: 2026-12-11 16:52
-updated: 2026-12-11 19:27
+updated: 2026-12-18 00:07
 branches: feature/landing-enterprise
 ---
 

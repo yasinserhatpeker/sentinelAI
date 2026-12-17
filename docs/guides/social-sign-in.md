@@ -6,7 +6,7 @@ credentials shows no button.
 
 `<address>` below is `SENTINEL_PUBLIC_URL`, the address people open the dashboard at. The
 callback must match it exactly, including `http` or `https`, the port and the final `/`.
-Providers accept `http` only for `localhost`.
+Providers accept `http` only for `localhost`. Sign-in is refused from any other address.
 
 Replace `<address>` before pasting. For example, with `SENTINEL_PUBLIC_URL=http://localhost:5174`:
 

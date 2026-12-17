@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-11 11:55
-updated: 2026-12-11 20:40
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — Move the demo microservices out of the product
@@ -65,4 +65,8 @@ Working-order step 2 done on `feature/dashboard-service-map` (stacked on PR 1). 
 | Suites (PR 1) | `auto:check` | backend 378 OK; demo-services 15 OK; frontend 166 OK, `vue-tsc` clean, 2026-12-11; CI pending |
 
 - [ ] Switch the live stack only after the holdout and frozen evaluation runs.
-- [ ] Confirm the commit trailer uses `Spec: demo-services-decoupling`.
+- [x] Confirm the commit trailer uses `Spec: demo-services-decoupling`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** phase 2, the move of the demo services to their own repository, was not started.

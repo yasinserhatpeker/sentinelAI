@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-12-11 19:35
-updated: 2026-12-11 20:20
+updated: 2026-12-18 00:07
 ---
 
 # Design — An enterprise-grade refresh of the signed-in dashboard in the landing page's visual language

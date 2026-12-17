@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: ml
 status: active
 created: 2026-12-10 08:56
-updated: 2026-12-10 09:25
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — One incident per fault, working queue and CPU signals, and measured root-cause accuracy
@@ -81,7 +81,13 @@ updated: 2026-12-10 09:25
 | Accuracy command | `auto:test`, `manual:api` | `test_analysis_accuracy` 4 OK; baseline recorded in design.md |
 | Backend and frontend suites | `auto:test` | backend 291 OK (baseline 270); frontend 153 passed and build OK; demo-services 15 OK |
 | Grounded context, consistency, outdated flag | `auto:test` | `test_grounded_context` 8 OK; `test_analysis_accuracy` comparison tests 2 OK; `incident-outdated.test.ts` 2 passed |
-| CI checks | `auto:check` | pending |
+| Correlation v4 (item 9) | `auto:test` | `test_correlation_v4` |
+| CI checks | `auto:check` | `backend`, `frontend` and `runtime-smoke` pass on pull request 108, 2026-12-17 |
 
 - [ ] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: fault-separation-analysis-accuracy`.
+- [x] Confirm the commit trailer uses `Spec: fault-separation-analysis-accuracy`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** the holdout and benchmark runs, activation of the v3 candidates, and the parts that need
+the external LLM, which is off.

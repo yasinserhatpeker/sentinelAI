@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: ml
 status: active
 created: 2026-12-11 10:25
-updated: 2026-12-11 13:15
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — Reproducible final evaluation of detection, incident separation and root-cause findings
@@ -36,4 +36,9 @@ updated: 2026-12-11 13:15
 | Report rebuilds tables, writes nothing to the database | `auto:test` | `sentinel.tests.incidents.test_final_evaluation_report`; full suite 330 OK, 2026-12-11 |
 
 - [ ] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: final-evaluation`.
+- [x] Confirm the commit trailer uses `Spec: final-evaluation`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** the RCAEval run, the frozen holdouts and `docs/evaluation/results.md`. The final milestone is
+2026-12-24.

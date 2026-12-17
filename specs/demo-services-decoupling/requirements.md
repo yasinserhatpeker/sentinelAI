@@ -6,7 +6,7 @@ area: platform
 status: active
 verification: full
 created: 2026-12-11 11:55
-updated: 2026-12-11 20:40
+updated: 2026-12-18 00:07
 branches: feature/demo-services-decoupling → core-development
 ---
 
@@ -149,9 +149,9 @@ documented contracts:
 - [ ] Demo containers have no `DJANGO_SECRET_KEY`; telemetry is accepted with the demo
       workspace key; the old HMAC principal is removed → `auto:test` + `manual:api`
 - [ ] Feature rows recomputed for a recorded demo window equal those from the current code → `auto:test`
-- [ ] Service map API: workspace-scoped, role-checked (`owner`/`admin` write), audited, bounded
+- [x] Service map API: workspace-scoped, role-checked (`owner`/`admin` write), audited, bounded
       (max services and edges, name format), cycles allowed but self-edges refused → `auto:test`
-- [ ] Fault targets: registered only in demo workspaces; signed with the per-target secret; an
+- [x] Fault targets: registered only in demo workspaces; signed with the per-target secret; an
       unregistered service or fault type is refused → `auto:test`
 - [ ] A minimal example service, configured only through `.env` with a new workspace's key, appears
       in that workspace's dashboard with no product code change and no file upload → `manual:ui`
@@ -160,10 +160,10 @@ documented contracts:
 - [ ] The demo repository starts with one command against a running SentinelAI; workload data
       reaches the demo workspace and a fault experiment runs end to end → `manual:ui`
 - [ ] Feature rows and model scores for the demo continue after the switch without retraining → `manual:api`
-- [ ] Forbidden OTLP attributes, span events and log bodies are not stored anywhere → `auto:test`
-- [ ] Direct-ingestion `dimensions` accept only allow-listed keys → `auto:test`
-- [ ] Every model field is listed in `docs/security/data-inventory.md`; a new unlisted field fails a test → `auto:test`
-- [ ] No endpoint accepts code, files, folders or archives from a customer → `auto:test`
+- [x] Forbidden OTLP attributes, span events and log bodies are not stored anywhere → `auto:test`
+- [x] Direct-ingestion `dimensions` accept only allow-listed keys → `auto:test`
+- [x] Every model field is listed in `docs/security/data-inventory.md`; a new unlisted field fails a test → `auto:test`
+- [x] No endpoint accepts code, files, folders or archives from a customer → `auto:test`
 - [ ] Backend, frontend, demo and `runtime-smoke` CI checks pass → `auto:check`
 
 ## Affected areas

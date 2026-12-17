@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-12-13 10:03
-updated: 2026-12-13 10:20
+updated: 2026-12-18 00:07
 ---
 
 # Design — Dashboard at a glance

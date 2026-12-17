@@ -7,6 +7,8 @@ SentinelAI, spec tabanlı ve kontrollü bir AI destekli geliştirme akışı kul
 - `CLAUDE.md` agent kurallarının tek kaynağıdır. `AGENTS.md` yalnızca ona yönlendirir.
 - `specs/` gereksinimleri, mimari kararları ve görevleri birlikte tutar.
 - Kapsamlı API, model, analiz, route, ortak service ve deployment değişikliklerinden önce spec açılır.
+- Küçük ve riski olmayan işler tek dosyalık hafif spec kullanır. `specs/current/` sayfaları bir alanın bugün nasıl çalıştığını anlatır.
+- `specs/check.py` spec kurallarını ve commit’lerin spec adını CI’da denetler.
 - Spec’lerde kabul kriterleri, doğrulama etiketleri, açık sorular ve karar günlüğü bulunur.
 - Backend ve frontend kuralları, implementation pattern’leri incelenmeden önce okunur.
 - Secret, production payload ve hassas log’lar kaynak koduna veya spec’lere yazılmaz.

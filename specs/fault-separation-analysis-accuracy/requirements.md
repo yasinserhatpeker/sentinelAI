@@ -6,7 +6,7 @@ area: ml
 status: active
 verification: full
 created: 2026-12-10 08:56
-updated: 2026-12-10 12:14
+updated: 2026-12-18 00:07
 branches: feature/fault-separation-analysis-accuracy, feature/llm-causal-grounding → core-development
 ---
 
@@ -108,7 +108,7 @@ model's incidents nor the external LLM's root-cause suggestions can be measured 
       `manual:api`
 - [ ] The new spacing leaves at least one scorable normal window per service in
       `show_model_scores --summary` → `manual:api`
-- [ ] Correlation tests: an anomaly in a dependent service joins the incident while its
+- [x] Correlation tests: an anomaly in a dependent service joins the incident while its
       root service is still anomalous, and opens a new incident once the root service has
       been quiet for the configured windows; the incident records the new correlation
       version → `auto:test`
@@ -117,28 +117,28 @@ model's incidents nor the external LLM's root-cause suggestions can be measured 
 - [ ] A `cpu_spike` window shows a measured CPU rise of at least the comparison rule's
       5 points over the window before, or the spec records why CPU cannot be measured in
       the demo and what replaces it → `manual:api`
-- [ ] Both provider requests set temperature 0 and a response schema; a schema-invalid
+- [x] Both provider requests set temperature 0 and a response schema; a schema-invalid
       first answer is retried once and then fails with the existing code → `auto:test`
-- [ ] Analysis results carry `root_service`, validated to be one of the incident's
+- [x] Analysis results carry `root_service`, validated to be one of the incident's
       services, under a new prompt version → `auto:test`
 - [ ] The accuracy command reports, per fault type and overall: incidents found,
       root-service matches and LLM `root_service` matches, using stored data only →
       `auto:test`, `manual:api`
-- [ ] The provider context carries, per decision, only the deviating metrics
+- [x] The provider context carries, per decision, only the deviating metrics
       with normal value and robust score, a relative onset minute per service and aliased
       dependency edges; it contains no exact timestamps or real names and stays within the
       existing size cap → `auto:test`
-- [ ] An answer is rejected and retried once when its `root_service` has no
+- [x] An answer is rejected and retried once when its `root_service` has no
       cited evidence of that service, or when a next step names a service outside the
       incident → `auto:test`
-- [ ] An analysis older than the incident's last membership change is shown as
+- [x] An analysis older than the incident's last membership change is shown as
       outdated with a request-again action → `auto:test`
 - [ ] On the spaced holdout, LLM `root_service` matches the injected service in
       at least 6 of 8 single-fault incidents → `manual:api`
-- [ ] Backend and frontend suites pass → `auto:test`
-- [ ] CI checks `backend`, `frontend` and `runtime-smoke` pass → `auto:check`
+- [x] Backend and frontend suites pass → `auto:test`
+- [x] CI checks `backend`, `frontend` and `runtime-smoke` pass → `auto:check`
 
-- [ ] (Item 7) `benchmark_rcaeval_llm` scores LLM `root_service` (top-1) on a
+- [x] (Item 7) `benchmark_rcaeval_llm` scores LLM `root_service` (top-1) on a
       seeded, stratified sample of RCAEval cases, with the raw and grounded context and a
       no-LLM rule baseline on the same cases; it needs `--confirm-external-calls`, caps calls
       per run, writes nothing and sends only aliased, bounded context → `auto:test`
@@ -152,9 +152,9 @@ model's incidents nor the external LLM's root-cause suggestions can be measured 
       `benchmark_rcaeval_llm` beside the LLM, on holdouts it was not tuned on → `manual:cli`
 - [ ] (Item 8) When the LLM is enabled it may explain and add alternatives but cannot
       replace the engine's root service; a disagreement is shown as an alternative → `auto:test`
-- [ ] (Item 9) An incident's root service follows the earliest meaningful own-signal
+- [x] (Item 9) An incident's root service follows the earliest meaningful own-signal
       deviation as members join, with a timeline event citing decision IDs → `auto:test`
-- [ ] (Item 9) An incident of lone warnings does not absorb a new service's fault, and a
+- [x] (Item 9) An incident of lone warnings does not absorb a new service's fault, and a
       single critical window opens an incident → `auto:test`
 - [ ] (Item 9) On a new spaced holdout, more faults get their own incident with the right
       root service than the 2/8 of 2026-12-10, with normal windows in range → `manual:holdout`

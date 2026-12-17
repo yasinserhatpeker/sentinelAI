@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-11 14:20
-updated: 2026-12-11 15:30
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — Workspace roles, member management and an audit trail
@@ -42,6 +42,10 @@ updated: 2026-12-11 15:30
 | Dashboard hides actions; pages in tr/en | `auto:test` + `manual:ui` | `tests/workspace/team.test.ts`, `tests/router/invitation-link.test.ts`; `npx vitest run` 166 OK, `vue-tsc` clean, 2026-12-11. Browser check pending |
 | Suites | `auto:check` | `manage.py test sentinel --settings=config.test_settings` 353 OK, 2026-12-11; CI pending |
 
-- [ ] Record every automatic command result.
-- [ ] Record the local migration generation (not committed by the agent).
-- [ ] Confirm the commit trailer uses `Spec: workspace-roles-and-audit`.
+- [x] Record every automatic command result.
+- [x] Record the local migration generation (not committed by the agent).
+- [x] Confirm the commit trailer uses `Spec: workspace-roles-and-audit`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** the browser check per role. The tables exist in the local database; their migration is not committed.

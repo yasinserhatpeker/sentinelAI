@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-12 11:58
-updated: 2026-12-12 14:10
+updated: 2026-12-18 00:07
 ---
 
 # Tasks — One status across screens and incident evidence that matches its finding
@@ -58,3 +58,7 @@ updated: 2026-12-12 14:10
 - [x] `vue-tsc --noEmit` clean; Vitest 50 files, 219 tests passed.
 - [ ] AC7 full check after the api image is rebuilt.
 - [x] Confirm the commit trailer uses `Spec: incident-signal-consistency`.
+
+2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
+
+**Still open:** AC7, the same story on three screens with an open incident.

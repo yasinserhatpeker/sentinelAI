@@ -6,7 +6,7 @@ area: platform
 status: active
 verification: full
 created: 2026-12-11 14:20
-updated: 2026-12-11 14:40
+updated: 2026-12-18 00:07
 branches: feature/workspace-roles-and-audit → core-development
 ---
 
@@ -85,22 +85,22 @@ screens.
 
 ## Acceptance criteria
 
-- [ ] Every state-changing endpoint has a test per role proving the permission table, and a
+- [x] Every state-changing endpoint has a test per role proving the permission table, and a
       `viewer` gets 403 on each → `auto:test`
-- [ ] Owner invariants: an admin cannot grant/remove `owner` or change their own role; the
+- [x] Owner invariants: an admin cannot grant/remove `owner` or change their own role; the
       last owner cannot be removed or demoted → `auto:test`
-- [ ] Invitation tokens are stored hashed, single use, expire after 7 days and cannot be
+- [x] Invitation tokens are stored hashed, single use, expire after 7 days and cannot be
       used for another project → `auto:test`
-- [ ] Each covered action writes exactly one audit entry in the same transaction; a failed
+- [x] Each covered action writes exactly one audit entry in the same transaction; a failed
       change writes none; summaries contain no token, key, password or telemetry value →
       `auto:test`
-- [ ] Audit reading is limited to the project's owners and admins; another project's entries
+- [x] Audit reading is limited to the project's owners and admins; another project's entries
       are not found; export needs `enterprise` and owner → `auto:test`
-- [ ] Retention task deletes only entries older than each project's setting → `auto:test`
-- [ ] Responses carry `X-Request-ID`; an unsafe incoming value is replaced → `auto:test`
+- [x] Retention task deletes only entries older than each project's setting → `auto:test`
+- [x] Responses carry `X-Request-ID`; an unsafe incoming value is replaced → `auto:test`
 - [ ] Dashboard hides status buttons for viewers and key/member actions for operators; the
       member and audit screens work in Turkish and English → `auto:test` + `manual:ui`
-- [ ] Backend and frontend suites and CI pass → `auto:check`
+- [x] Backend and frontend suites and CI pass → `auto:check`
 
 ## Affected areas
 

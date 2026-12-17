@@ -34,8 +34,8 @@ new field cannot be added without a decision. The rules come from spec
 | Failed sign-in username | keyed HMAC in the audit trail |
 | Slack or Teams webhook URL (it embeds the channel's credential) | Fernet-encrypted with `SENTINEL_NOTIFICATION_KEY`; the API shows only host and last four characters; never logged or audited |
 | SSO client secret of a project's identity provider | Fernet-encrypted with `SENTINEL_SSO_KEY`; never returned by the API, logged or audited |
-| Identity provider ID and access tokens | checked during sign-in and dropped; never stored |
-| `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY`, collector key, `SENTINEL_FAULT_CONTROL_SECRET`, `SENTINEL_NOTIFICATION_KEY`, `SENTINEL_SSO_KEY` | environment only, never in the database |
+| Identity provider, Google and GitHub tokens | checked during sign-in and dropped (GitHub's is also revoked); never stored |
+| `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY`, collector key, `SENTINEL_FAULT_CONTROL_SECRET`, `SENTINEL_NOTIFICATION_KEY`, `SENTINEL_SSO_KEY`, `SENTINEL_GOOGLE_CLIENT_SECRET`, `SENTINEL_GITHUB_CLIENT_SECRET` | environment only, never in the database |
 
 ## Retention
 

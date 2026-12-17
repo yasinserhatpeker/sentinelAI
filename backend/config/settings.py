@@ -164,7 +164,13 @@ NOTIFICATIONS_ENABLED = os.environ.get("SENTINEL_NOTIFICATIONS_ENABLED", "true")
 # unaffected. ALLOW_PRIVATE_ISSUER lets a local Keycloak be used for testing.
 SSO_KEY = os.environ.get("SENTINEL_SSO_KEY", "")
 SSO_ALLOW_PRIVATE_ISSUER = os.environ.get("SENTINEL_SSO_ALLOW_PRIVATE_ISSUER", "").lower() == "true"
-# The dashboard address used in message links and as the SSO redirect origin.
+# Google and GitHub sign-in (spec social-sign-in): client ID and secret of this installation's
+# own app at each provider. A provider with either value empty is off.
+SOCIAL_PROVIDERS = {
+    "google": (os.environ.get("SENTINEL_GOOGLE_CLIENT_ID", ""), os.environ.get("SENTINEL_GOOGLE_CLIENT_SECRET", "")),
+    "github": (os.environ.get("SENTINEL_GITHUB_CLIENT_ID", ""), os.environ.get("SENTINEL_GITHUB_CLIENT_SECRET", "")),
+}
+# The dashboard address used in message links and as the redirect origin of every provider sign-in.
 PUBLIC_URL = os.environ.get("SENTINEL_PUBLIC_URL", "http://localhost:5174").rstrip("/")
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False

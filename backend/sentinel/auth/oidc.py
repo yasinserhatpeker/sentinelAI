@@ -91,14 +91,12 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_NoRedirect)
 
 
-def http_json(url: str, form: dict | None = None) -> dict:
-    """GET (or form POST) a JSON document from a provider."""
+def send(url: str, *, method: str = "GET", data: bytes | None = None, headers: dict | None = None) -> bytes:
+    """One request to a provider, under the limits described at the top of this module."""
 
     check_public_https(url)
-    data = urllib.parse.urlencode(form).encode() if form is not None else None
-    request = urllib.request.Request(url, data=data, method="POST" if form is not None else "GET", headers={
-        "Accept": "application/json", "User-Agent": "SentinelAI-SSO/1",
-        **({"Content-Type": "application/x-www-form-urlencoded"} if form is not None else {}),
+    request = urllib.request.Request(url, data=data, method=method, headers={
+        "Accept": "application/json", "User-Agent": "SentinelAI-SSO/1", **(headers or {}),
     })
     try:
         with _opener.open(request, timeout=TIMEOUT_SECONDS) as response:
@@ -107,11 +105,23 @@ def http_json(url: str, form: dict | None = None) -> dict:
         raise SsoError("sso_provider_error") from error
     if len(body) > RESPONSE_MAX_BYTES:
         raise SsoError("sso_provider_error")
+    return body
+
+
+def http_json(url: str, form: dict | None = None, *, bearer: str = "", expect: type = dict):
+    """GET (or form POST) a JSON document from a provider."""
+
+    headers = {"Authorization": f"Bearer {bearer}"} if bearer else {}
+    if form is None:
+        body = send(url, headers=headers)
+    else:
+        body = send(url, method="POST", data=urllib.parse.urlencode(form).encode(),
+                    headers={**headers, "Content-Type": "application/x-www-form-urlencoded"})
     try:
         document = json.loads(body)
     except ValueError as error:
         raise SsoError("sso_provider_error") from error
-    if not isinstance(document, dict):
+    if not isinstance(document, expect):
         raise SsoError("sso_provider_error")
     return document
 
@@ -179,51 +189,64 @@ def redirect_uri() -> str:
     return f"{settings.PUBLIC_URL}/api/auth/v1/sso/callback/"
 
 
+def store_flow(prefix: str, **fields) -> tuple[str, dict]:
+    """Keep a new one-time flow server-side; return (flow ID for the cookie, flow)."""
+
+    flow_id, state, nonce, verifier = (secrets.token_urlsafe(32) for _ in range(4))
+    flow = {**fields, "state": state, "nonce": nonce, "verifier": verifier, "created": time.time()}
+    cache.set(prefix + flow_id, flow, FLOW_TTL)
+    return flow_id, flow
+
+
+def authorization_url(endpoint: str, flow: dict, *, client_id: str, redirect_to: str, scopes: str, **extra) -> str:
+    query = urllib.parse.urlencode({
+        "response_type": "code", "client_id": client_id, "redirect_uri": redirect_to, "scope": scopes, "state": flow["state"],
+        "code_challenge": _b64(hashlib.sha256(flow["verifier"].encode()).digest()), "code_challenge_method": "S256", **extra,
+    })
+    return f"{endpoint}{'&' if '?' in endpoint else '?'}{query}"
+
+
 def begin(provider, *, mode: str = "sign_in", user_id: int | None = None) -> tuple[str, str]:
     """Store the flow state server-side; return (flow ID for the cookie, provider URL)."""
 
     config = discover(provider.issuer)
-    flow_id, state, nonce, verifier = (secrets.token_urlsafe(32) for _ in range(4))
-    cache.set(FLOW_CACHE_PREFIX + flow_id, {
-        "provider": str(provider.pk), "state": state, "nonce": nonce, "verifier": verifier,
-        "mode": mode, "user_id": user_id, "created": time.time(),
-    }, FLOW_TTL)
-    scopes = ["openid", "email", "profile"]
-    query = urllib.parse.urlencode({
-        "response_type": "code", "client_id": provider.client_id, "redirect_uri": redirect_uri(),
-        "scope": " ".join(scopes), "state": state, "nonce": nonce,
-        "code_challenge": _b64(hashlib.sha256(verifier.encode()).digest()), "code_challenge_method": "S256",
-    })
-    separator = "&" if "?" in config["authorization_endpoint"] else "?"
-    return flow_id, f"{config['authorization_endpoint']}{separator}{query}"
+    flow_id, flow = store_flow(FLOW_CACHE_PREFIX, provider=str(provider.pk), mode=mode, user_id=user_id)
+    return flow_id, authorization_url(config["authorization_endpoint"], flow, client_id=provider.client_id,
+                                      redirect_to=redirect_uri(), scopes="openid email profile", nonce=flow["nonce"])
 
 
-def take_flow(flow_id: str | None) -> dict:
+def take_flow(flow_id: str | None, prefix: str = FLOW_CACHE_PREFIX) -> dict:
     """The stored flow, removed on read so it cannot be replayed."""
 
     if not flow_id or len(flow_id) > 128:
         raise SsoError("sso_state_invalid")
-    flow = cache.get(FLOW_CACHE_PREFIX + flow_id)
-    cache.delete(FLOW_CACHE_PREFIX + flow_id)
+    flow = cache.get(prefix + flow_id)
+    cache.delete(prefix + flow_id)
     if not flow:
         raise SsoError("sso_state_invalid")
     return flow
 
 
-def finish(provider, flow: dict, params) -> dict:
-    """Check the callback, exchange the code and return the checked identity claims."""
+def callback_code(flow: dict, params) -> str:
+    """The authorization code of a callback that belongs to this flow."""
 
-    if not secrets.compare_digest(str(params.get("state", "")), flow["state"]):
+    if not secrets.compare_digest(str(params.get("state", "")).encode(), flow["state"].encode()):
         raise SsoError("sso_state_invalid")
     if params.get("error"):
         raise SsoError("sso_provider_error")
     code = params.get("code")
     if not code or len(code) > 4096:
         raise SsoError("sso_state_invalid")
-    config = discover(provider.issuer)
+    return code
+
+
+def checked_claims(issuer: str, flow: dict, code: str, *, client_id: str, client_secret: str, redirect_to: str) -> dict:
+    """Exchange the code and return the claims of the ID token once every check has passed."""
+
+    config = discover(issuer)
     tokens = http_json(config["token_endpoint"], {
-        "grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri(),
-        "client_id": provider.client_id, "client_secret": decrypt_secret(provider.client_secret_encrypted),
+        "grant_type": "authorization_code", "code": code, "redirect_uri": redirect_to,
+        "client_id": client_id, "client_secret": client_secret,
         "code_verifier": flow["verifier"],
     })
     id_token = tokens.get("id_token")
@@ -232,23 +255,30 @@ def finish(provider, flow: dict, params) -> dict:
     try:
         claims = jwt.decode(
             id_token, _signing_key(config["jwks_uri"], id_token), algorithms=ALGORITHMS,
-            audience=provider.client_id, issuer=provider.issuer, leeway=LEEWAY_SECONDS,
+            audience=client_id, issuer=issuer, leeway=LEEWAY_SECONDS,
             options={"require": ["exp", "iat", "iss", "aud", "sub"]},
         )
     except jwt.PyJWTError as error:
         raise SsoError("sso_token_invalid") from error
-    if not secrets.compare_digest(str(claims.get("nonce", "")), flow["nonce"]):
+    if not secrets.compare_digest(str(claims.get("nonce", "")).encode(), flow["nonce"].encode()):
         raise SsoError("sso_token_invalid")
-    if claims.get("azp") not in (None, provider.client_id):
+    if claims.get("azp") not in (None, client_id):
         raise SsoError("sso_token_invalid")
     if time.time() - float(claims["iat"]) > IAT_MAX_AGE_SECONDS + LEEWAY_SECONDS:
         raise SsoError("sso_token_invalid")
+    if not str(claims["sub"]) or len(str(claims["sub"])) > 255:
+        raise SsoError("sso_token_invalid")
+    return claims
+
+
+def finish(provider, flow: dict, params) -> dict:
+    """Check the callback, exchange the code and return the checked identity claims."""
+
+    claims = checked_claims(provider.issuer, flow, callback_code(flow, params), client_id=provider.client_id,
+                            client_secret=decrypt_secret(provider.client_secret_encrypted), redirect_to=redirect_uri())
     email = claims.get("email") or (claims.get("preferred_username") if "@" in str(claims.get("preferred_username", "")) else None)
     if not isinstance(email, str) or "@" not in email or len(email) > 254 or claims.get("email_verified") is False:
         raise SsoError("sso_email_missing")
     groups = claims.get(provider.group_claim) if provider.group_claim else None
     groups = [item for item in groups if isinstance(item, str)][:500] if isinstance(groups, list) else []
-    subject = str(claims["sub"])
-    if not subject or len(subject) > 255:
-        raise SsoError("sso_token_invalid")
-    return {"sub": subject, "email": email.strip().lower(), "groups": groups, "name": str(claims.get("name", ""))[:150]}
+    return {"sub": str(claims["sub"]), "email": email.strip().lower(), "groups": groups, "name": str(claims.get("name", ""))[:150]}

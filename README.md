@@ -159,6 +159,7 @@ openssl rand -hex 32
 | `RAW_TELEMETRY_RETENTION_DAYS` | No | Raw event retention, 3 days by default |
 | `INCIDENT_LLM_ENABLED`, `INCIDENT_LLM_PROVIDER`, `INCIDENT_LLM_MODEL`, `INCIDENT_LLM_API_KEY`, `GEMINI_API_KEY` | No | Optional external suggestions, off by default. See [Incidents and root cause suggestions](#incidents-and-root-cause-suggestions) |
 | `VITE_CONTACT_EMAIL` | No | Address shown on the contact page |
+| `SENTINEL_DEBUG` | No | `true` shows Django's debug pages; off by default and allowed only on a local address. See [Debug pages](docs/guides/local-dashboard.md#debug-pages) |
 
 ### 3. Start the stack
 
@@ -356,6 +357,7 @@ permanently deletes every local database, account and all stored telemetry.
 | The Collector uses old settings | `docker compose restart otel-collector` |
 | Backend code looks outdated | `docker compose up -d --build api worker beat` |
 | No root cause suggestion | The provider key is set and the worker was recreated after the change |
+| An error page has no details | The traceback is in `docker compose logs api`; see [Debug pages](docs/guides/local-dashboard.md#debug-pages) |
 | A port is already in use | Stop the conflicting process or change the host port in `docker-compose.yml` |
 
 ## Contributing

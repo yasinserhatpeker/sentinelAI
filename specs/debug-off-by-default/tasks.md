@@ -23,12 +23,12 @@ updated: 2026-12-18 01:26
 The changes are made and tested. A box is ticked when its commit exists. Debug is turned off last, so
 the API starts after every commit.
 
-- [ ] `docs: add the spec for debug off by default` — spec and `INDEX.md`
-- [ ] `fix: mark cookies Secure when the dashboard address is https` — `origins.py` refuses a public `http` address; cookie flags and the proxy header in `settings.py`; four cookies in `views/`; `test_origins.py`, `test_sso.py`, `test_social.py`
-- [ ] `fix: keep error tracebacks in the log without debug` — `django` logger in `settings.py`, quiet in `test_settings.py`
-- [ ] `fix: let the schema repair run without debug` — command, its `README.md` row and test
-- [ ] `fix: turn debug off unless SENTINEL_DEBUG is set` — `settings.py`, `docker-compose.yml`, `.env.example`, `test_debug_and_cookies.py`
-- [ ] `docs: explain the debug setting and running behind HTTPS` — guides, `README.md`, `specs/current/accounts-and-sign-in.md`, this spec
+- [x] `docs: add the spec for debug off by default` — spec and `INDEX.md`
+- [x] `fix: mark cookies Secure when the dashboard address is https` — `origins.py` refuses a public `http` address; cookie flags and the proxy header in `settings.py`; four cookies in `views/`; `test_origins.py`, `test_sso.py`, `test_social.py`
+- [x] `fix: keep error tracebacks in the log without debug` — `django` logger in `settings.py`, quiet in `test_settings.py`
+- [x] `fix: let the schema repair run without debug` — command, its `README.md` row and test
+- [x] `fix: turn debug off unless SENTINEL_DEBUG is set` — `settings.py`, `docker-compose.yml`, `.env.example`, `test_debug_and_cookies.py`
+- [x] `docs: explain the debug setting and running behind HTTPS` — guides, `README.md`, `specs/current/accounts-and-sign-in.md`, this spec
 
 ## Phase 2 — Verification record
 

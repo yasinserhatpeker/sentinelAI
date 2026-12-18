@@ -159,6 +159,7 @@ openssl rand -hex 32
 | `RAW_TELEMETRY_RETENTION_DAYS` | No | Raw event retention, 3 days by default |
 | `INCIDENT_LLM_ENABLED`, `INCIDENT_LLM_PROVIDER`, `INCIDENT_LLM_MODEL`, `INCIDENT_LLM_API_KEY`, `GEMINI_API_KEY` | No | Optional external suggestions, off by default. See [Incidents and root cause suggestions](#incidents-and-root-cause-suggestions) |
 | `VITE_CONTACT_EMAIL` | No | Address shown on the contact page |
+| `SENTINEL_TRUSTED_PROXIES` | Behind a proxy | Lets sign-up and sign-in limits count each visitor. See [the dashboard guide](docs/guides/local-dashboard.md#sign-in-limits-behind-a-proxy) |
 
 ### 3. Start the stack
 

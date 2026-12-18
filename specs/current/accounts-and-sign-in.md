@@ -22,6 +22,14 @@ Code: `backend/sentinel/views/auth.py`, `views/social.py`, `views/sso.py`, `auth
 - The host name of that address is accepted as well. An empty or malformed value stops startup.
 - Code: `backend/config/origins.py`.
 
+## Which address is counted
+
+- The limits below count the visitor's address. Behind proxies listed in
+  `SENTINEL_TRUSTED_PROXIES`, it comes from `X-Forwarded-For`, read from the right. Without the
+  setting it is the address that connected, so visitors behind a proxy share one count.
+- An IPv6 visitor counts per `/64` network. Addresses are hashed in the cache and never stored.
+- Code: `backend/config/proxies.py`, `backend/sentinel/common/client_address.py`.
+
 ## Signing up
 
 - With a password, a person gives name, email, password and project name. With Google or GitHub,

@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: backend
 status: active
 created: 2026-12-18 00:31
-updated: 2026-12-18 01:25
+updated: 2026-12-18 09:10
 ---
 
 # Tasks — Sign-in limits count each visitor behind a proxy
@@ -26,7 +26,7 @@ updated: 2026-12-18 01:25
 - [x] Pass the setting in Compose; update `.env.example`, the guides and
   `specs/current/accounts-and-sign-in.md`.
 - [x] Repeat the measurement through the real proxy with the setting on.
-- [ ] Show the diff and the proposed commits; commit only after approval.
+- [x] Show the diff and the proposed commits; commit only after approval.
 
 ## Phase 2 — Verification record
 
@@ -46,4 +46,4 @@ updated: 2026-12-18 01:25
 | Local sign-in on port 5174 | `manual:ui` | Pending: the shared stack cannot be rebuilt during the evaluation run, until about 2026-12-20 |
 
 - [x] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: client-address-behind-proxy`.
+- [x] Confirm the commit trailer uses `Spec: client-address-behind-proxy`.

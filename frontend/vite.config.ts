@@ -13,6 +13,9 @@ export default defineConfig({
       "/api": {
         target: apiProxyTarget,
         changeOrigin: true,
+        // Adds the visitor's address to X-Forwarded-For, so the API can count sign-in limits per
+        // visitor when this proxy is listed in SENTINEL_TRUSTED_PROXIES.
+        xfwd: true,
       },
     },
     headers: {

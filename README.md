@@ -1,11 +1,21 @@
 # SentinelAI
 
-SentinelAI is an observability and anomaly detection platform for microservices. It
-collects HTTP, database, runtime and queue telemetry over OpenTelemetry, builds
-five-minute feature windows, detects anomalies with baseline detectors and Isolation
-Forest, and groups related anomalies into incidents. For any incident, an operator can
-request a root cause suggestion from an external LLM API. The suggestion is advisory and
-never triggers an action on its own.
+SentinelAI is an AI Site Reliability Engineering (AI SRE) application. It works with any
+software system, from a single application to a large microservice setup. It watches
+your services, notices when something goes wrong, groups the signs into one incident,
+points to the most likely cause and tells your team.
+
+- **Watch.** Services send HTTP, database, runtime and queue telemetry, release events
+  and technical evidence, over OpenTelemetry or SentinelAI's own API.
+- **Detect.** Every five minutes, statistical baselines and a per-service Isolation
+  Forest (scikit-learn) check each service against its own normal.
+- **Correlate.** Related anomalies across services become one incident with a timeline,
+  evidence and nearby releases.
+- **Explain.** Every incident gets a built-in finding on where the problem started. An
+  external LLM API can add a root cause suggestion when an installation turns it on. Both
+  are advisory and never trigger an action on their own.
+- **Notify.** The dashboard inbox, Slack and Microsoft Teams hear when an incident opens,
+  gets worse or is resolved.
 
 The repository runs as a complete local stack in Docker, including five demo services
 that produce real traffic and a controlled fault injection lab.
@@ -43,9 +53,16 @@ that produce real traffic and a controlled fault injection lab.
   until a person activates it.
 - **Incident correlation.** Related anomalies across services become one incident with
   a timeline, scoped metrics, technical evidence and nearby releases.
-- **Root cause suggestions.** A bounded, redacted incident context is sent to OpenAI or
-  Gemini. The answer cites evidence IDs, lists alternative hypotheses and next steps,
-  and is written in the reader's language.
+- **Root cause analysis.** A built-in finding names the service that changed first and
+  the checks to run, with no external call. Optionally, a bounded, redacted incident
+  context is sent to OpenAI or Gemini. The answer cites evidence IDs, lists alternative
+  hypotheses and next steps, and is written in the reader's language.
+- **Notifications.** A per-member inbox in the dashboard, plus Slack and Microsoft Teams
+  channels per project. See [docs/guides/notifications.md](docs/guides/notifications.md).
+- **Sign-in and roles.** Password, Google or GitHub sign-in, and company sign-in (SSO over
+  OpenID Connect) on the Enterprise plan. Project members have roles, and changes are
+  recorded in an audit log. See [social sign-in](docs/guides/social-sign-in.md) and
+  [SSO](docs/guides/sso.md).
 - **Release events.** `deployment.v1` records when a service version went live, so
   incidents can show releases that happened just before them.
 - **Fault lab.** Eight fault types can be injected into the demo services under real

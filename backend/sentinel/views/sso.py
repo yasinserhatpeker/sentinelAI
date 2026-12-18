@@ -193,7 +193,7 @@ def _to_login(code: str) -> HttpResponseRedirect:
 def _to_provider(flow_id: str, url: str) -> HttpResponseRedirect:
     response = HttpResponseRedirect(url)
     response.set_cookie(FLOW_COOKIE, flow_id, max_age=oidc.FLOW_TTL, path=FLOW_COOKIE_PATH, httponly=True,
-                        secure=not settings.DEBUG, samesite="Lax")
+                        secure=settings.SESSION_COOKIE_SECURE, samesite="Lax")
     response["Cache-Control"] = "no-store"
     return response
 
@@ -235,7 +235,7 @@ class SsoLinkView(APIView):
             raise SsoRejected(error.code) from error
         response = Response({"redirect": url})
         response.set_cookie(FLOW_COOKIE, flow_id, max_age=oidc.FLOW_TTL, path=FLOW_COOKIE_PATH, httponly=True,
-                            secure=not settings.DEBUG, samesite="Lax")
+                            secure=settings.SESSION_COOKIE_SECURE, samesite="Lax")
         return response
 
 

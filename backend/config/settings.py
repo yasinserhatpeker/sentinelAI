@@ -11,7 +11,8 @@ RAW_TELEMETRY_RETENTION_DAYS = max(1, int(os.environ.get("RAW_TELEMETRY_RETENTIO
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = True
 # The dashboard address: used in message links, as the redirect origin of every provider sign-in,
-# and as the address sign-in is accepted from (spec configurable-sign-in-origins).
+# and as the address sign-in is accepted from (spec configurable-sign-in-origins). It also decides
+# whether cookies are Secure (spec debug-off-by-default).
 PUBLIC_URL = os.environ.get("SENTINEL_PUBLIC_URL", "http://localhost:5174").rstrip("/")
 _PUBLIC_ADDRESS = public_address(PUBLIC_URL)
 ALLOWED_HOSTS = list(dict.fromkeys(["localhost", "127.0.0.1", "api", "testserver", _PUBLIC_ADDRESS.host]))
@@ -177,8 +178,14 @@ SOCIAL_PROVIDERS = {
 }
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False
-SESSION_COOKIE_SECURE = not DEBUG
-CSRF_COOKIE_SECURE = not DEBUG
+# From the configured address, never from the request, so a missing proxy header cannot drop the flag.
+# The refresh and sign-in flow cookies read SESSION_COOKIE_SECURE too.
+SESSION_COOKIE_SECURE = _PUBLIC_ADDRESS.secure
+CSRF_COOKIE_SECURE = _PUBLIC_ADDRESS.secure
+if _PUBLIC_ADDRESS.secure:
+    # The HTTPS proxy in front must overwrite this header, and port 8000 must not be reachable
+    # from outside, or a client could set it.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 SECURE_REFERRER_POLICY = "same-origin"

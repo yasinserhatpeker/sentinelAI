@@ -9,7 +9,7 @@ instead of in sub-folders. Run any of them with `python manage.py <name> --help`
 |---|---|
 | `rename_demo_app` | Move a database created under the old `demo` app label to `sentinel`; a no-op otherwise (run at API start) |
 | `assign_demo_workspace` | Assign rows without a workspace, operator members and seen services to the demo workspace (run at API start) |
-| `ensure_local_additive_schema` | Ensure allowlisted nullable columns exist after legacy local migrations (run at API start) |
+| `ensure_local_additive_schema` | Ensure allowlisted nullable columns exist after legacy local migrations (run at API start, with or without debug) |
 | `set_account_plan` | Set the plan of all projects owned by one account (by email) |
 | `set_workspace_plan` | Set the plan of one workspace (by slug) |
 

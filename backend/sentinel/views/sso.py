@@ -28,6 +28,7 @@ from rest_framework.views import APIView
 from .. import audit
 from ..auth import oidc
 from ..auth.permissions import IsDashboardUser, require
+from ..common.client_address import client_address
 from ..models import GROUP_MAPPING_LIMIT, SSO_SESSION_HOURS, ExternalIdentity, IdentityProvider, Workspace, WorkspaceMembership
 from ..workspaces.resolution import WorkspaceScopedView
 from .auth import PublicAuthAPIView, issue_session
@@ -177,7 +178,7 @@ class SsoSettingsView(WorkspaceScopedView):
 # --- browser flow -----------------------------------------------------------------------
 
 def client_limited(request) -> bool:
-    key = "sso-limit:" + hashlib.sha256(request.META.get("REMOTE_ADDR", "").encode()).hexdigest()
+    key = "sso-limit:" + hashlib.sha256(client_address(request).encode()).hexdigest()
     count = cache.get(key, 0) + 1
     cache.set(key, count, 60)
     return count > RATE_LIMIT_PER_MINUTE
@@ -193,7 +194,7 @@ def _to_login(code: str) -> HttpResponseRedirect:
 def _to_provider(flow_id: str, url: str) -> HttpResponseRedirect:
     response = HttpResponseRedirect(url)
     response.set_cookie(FLOW_COOKIE, flow_id, max_age=oidc.FLOW_TTL, path=FLOW_COOKIE_PATH, httponly=True,
-                        secure=not settings.DEBUG, samesite="Lax")
+                        secure=settings.SESSION_COOKIE_SECURE, samesite="Lax")
     response["Cache-Control"] = "no-store"
     return response
 
@@ -235,7 +236,7 @@ class SsoLinkView(APIView):
             raise SsoRejected(error.code) from error
         response = Response({"redirect": url})
         response.set_cookie(FLOW_COOKIE, flow_id, max_age=oidc.FLOW_TTL, path=FLOW_COOKIE_PATH, httponly=True,
-                            secure=not settings.DEBUG, samesite="Lax")
+                            secure=settings.SESSION_COOKIE_SECURE, samesite="Lax")
         return response
 
 

@@ -15,3 +15,4 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 MIGRATION_MODULES = {"sentinel": None}
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 LOGGING["loggers"]["sentinel"]["level"] = "CRITICAL"  # noqa: F405 - keep test output quiet
+LOGGING["loggers"]["django"]["level"] = "CRITICAL"  # noqa: F405 - refused requests are expected in tests

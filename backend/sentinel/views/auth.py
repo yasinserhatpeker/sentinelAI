@@ -25,6 +25,7 @@ from rest_framework.exceptions import APIException, Throttled
 
 from .. import audit
 from ..auth.permissions import dashboard_role
+from ..common.client_address import client_address
 from ..models import IdentityProvider, Workspace, WorkspaceMembership
 
 SIGNUP_LIMIT_PER_HOUR = 5
@@ -48,7 +49,7 @@ class PublicAuthAPIView(APIView):
 
 
 def _limit_key(request, identifier):
-    value = f"{request.META.get('REMOTE_ADDR', '')}:{identifier.lower()}"
+    value = f"{client_address(request)}:{identifier.lower()}"
     return f"login-limit:{hashlib.sha256(value.encode()).hexdigest()}"
 
 
@@ -66,7 +67,7 @@ def _set_refresh_cookie(response, refresh, max_age: int = 86400):
         "sentinel_refresh",
         str(refresh),
         httponly=True,
-        secure=not settings.DEBUG,
+        secure=settings.SESSION_COOKIE_SECURE,
         samesite="Lax",
         path="/api/auth/",
         max_age=max_age,
@@ -211,8 +212,7 @@ def _unique_workspace_slug(name: str) -> str:
 def take_signup_slot(request) -> bool:
     """Count one sign-up for this client address; False once the hourly limit is reached."""
 
-    address = request.META.get("REMOTE_ADDR", "")
-    key = f"signup-limit:{hashlib.sha256(address.encode()).hexdigest()}"
+    key = f"signup-limit:{hashlib.sha256(client_address(request).encode()).hexdigest()}"
     if cache.get(key, 0) >= SIGNUP_LIMIT_PER_HOUR:
         return False
     cache.set(key, cache.get(key, 0) + 1, timeout=3600)

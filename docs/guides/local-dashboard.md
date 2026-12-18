@@ -35,6 +35,35 @@ address stops the API. With an `https` address:
 The API still runs Django's development server. A production server for the API and the dashboard is
 not part of this setup.
 
+## Sign-in limits behind a proxy
+
+Sign-up (5 an hour), failed sign-ins (5 per account in 15 minutes) and Google, GitHub and company
+sign-in (30 a minute) are counted per visitor address. Behind a proxy the API sees only the
+proxy's address, so without configuration **all visitors share one count**: five sign-ups an hour
+for the whole installation, and five wrong passwords lock an account for everyone.
+
+To count each visitor, list the proxies in front of the API in `SENTINEL_TRUSTED_PROXIES`, for
+example `SENTINEL_TRUSTED_PROXIES=172.20.0.5,10.0.3.2`, and recreate the `api` service. The API
+then reads `X-Forwarded-For` from the right and counts the first address that is not a listed
+proxy. Entries a visitor writes are further left and are never reached. A malformed value, or one
+that trusts every address, stops the API with an error.
+
+This is only safe when:
+
+- Every listed proxy adds the address it sees to `X-Forwarded-For`. The development proxy does
+  (`xfwd` in `frontend/vite.config.ts`); for nginx use
+  `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
+- No visitor reaches the API from a listed address. List each proxy's own address, never the
+  Docker network or its gateway: with Docker Desktop every connection to a published port comes
+  from the gateway, so listing it would let anyone on port 8000 choose their address.
+- Port 8000 is not reachable by visitors.
+
+On one machine with Docker Desktop, leave it empty: the development proxy also sees every browser
+as the gateway, so there is nothing to separate.
+
+To check a setup, sign up six times from one browser while adding a different
+`X-Forwarded-For` header each time. The sixth must still be refused.
+
 ## Start and collect real telemetry
 
 1. Copy `.env.example` to `.env` and set local-only values.

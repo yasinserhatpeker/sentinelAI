@@ -5,6 +5,7 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 
 from .origins import public_address
+from .proxies import trusted_proxies
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -22,6 +23,9 @@ DEBUG = os.environ.get("SENTINEL_DEBUG", "").lower() == "true"
 if DEBUG and not _PUBLIC_ADDRESS.local:
     raise ImproperlyConfigured("SENTINEL_DEBUG=true is allowed only while SENTINEL_PUBLIC_URL is a local address.")
 ALLOWED_HOSTS = list(dict.fromkeys(["localhost", "127.0.0.1", "api", "testserver", _PUBLIC_ADDRESS.host]))
+# Proxies whose X-Forwarded-For names the visitor for the sign-in limits (spec
+# client-address-behind-proxy). Empty: every request counts under the address that connected.
+TRUSTED_PROXIES = trusted_proxies(os.environ.get("SENTINEL_TRUSTED_PROXIES", ""))
 
 INSTALLED_APPS = [
     "django.contrib.auth",

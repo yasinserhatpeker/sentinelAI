@@ -82,3 +82,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | spec-process-checks | Automatic spec checks, closed specs, a light spec and current-state pages | Yasin Serhat Peker | ci | active | 18/12/2026 00:04 | specs/spec-process-checks/ |
 | configurable-sign-in-origins | Sign-in accepts the configured dashboard address | Yasin Serhat Peker | backend | active | 18/12/2026 00:18 | specs/configurable-sign-in-origins/ |
 | debug-off-by-default | Debug pages off by default and Secure cookies on HTTPS | Yasin Serhat Peker | backend | active | 18/12/2026 00:24 | specs/debug-off-by-default/ |
+| client-address-behind-proxy | Sign-in limits count each visitor behind a proxy | Yasin Serhat Peker | backend | active | 18/12/2026 00:31 | specs/client-address-behind-proxy/ |

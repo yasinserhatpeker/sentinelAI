@@ -10,7 +10,7 @@ Keycloak and others).
    be set up and existing providers refuse sign-in; password sign-in is unaffected.
 2. `SENTINEL_PUBLIC_URL` must be the address people open the dashboard at. The redirect
    address is `<SENTINEL_PUBLIC_URL>/api/auth/v1/sso/callback/`. Every kind of sign-in is refused
-   from any other address.
+   from any other address. Any address other than a local one must start with `https`.
 
 ## Project owner setup
 

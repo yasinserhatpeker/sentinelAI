@@ -2,6 +2,8 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 from .origins import public_address
 from .proxies import trusted_proxies
 
@@ -10,11 +12,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 RAW_TELEMETRY_RETENTION_DAYS = max(1, int(os.environ.get("RAW_TELEMETRY_RETENTION_DAYS", "3")))
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
-DEBUG = True
 # The dashboard address: used in message links, as the redirect origin of every provider sign-in,
-# and as the address sign-in is accepted from (spec configurable-sign-in-origins).
+# and as the address sign-in is accepted from (spec configurable-sign-in-origins). It also decides
+# whether cookies are Secure (spec debug-off-by-default).
 PUBLIC_URL = os.environ.get("SENTINEL_PUBLIC_URL", "http://localhost:5174").rstrip("/")
 _PUBLIC_ADDRESS = public_address(PUBLIC_URL)
+# Debug pages show routes, tracebacks and settings to anyone who causes an error, so debug is on only
+# when asked for, and only on a local address (spec debug-off-by-default).
+DEBUG = os.environ.get("SENTINEL_DEBUG", "").lower() == "true"
+if DEBUG and not _PUBLIC_ADDRESS.local:
+    raise ImproperlyConfigured("SENTINEL_DEBUG=true is allowed only while SENTINEL_PUBLIC_URL is a local address.")
 ALLOWED_HOSTS = list(dict.fromkeys(["localhost", "127.0.0.1", "api", "testserver", _PUBLIC_ADDRESS.host]))
 # Proxies whose X-Forwarded-For names the visitor for the sign-in limits (spec
 # client-address-behind-proxy). Empty: every request counts under the address that connected.
@@ -63,6 +70,8 @@ LOGGING = {
         "sentinel": {"handlers": ["console"], "level": os.environ.get("SENTINEL_LOG_LEVEL", "INFO"), "propagate": False},
         # Django's development server lines, without the one-time code of a sign-in callback.
         "django.server": {"handlers": ["server"], "level": "INFO", "propagate": False},
+        # Django logs to the console only in debug by default; keep errors and their tracebacks.
+        "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
 
@@ -181,8 +190,14 @@ SOCIAL_PROVIDERS = {
 }
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False
-SESSION_COOKIE_SECURE = not DEBUG
-CSRF_COOKIE_SECURE = not DEBUG
+# From the configured address, never from the request, so a missing proxy header cannot drop the flag.
+# The refresh and sign-in flow cookies read SESSION_COOKIE_SECURE too.
+SESSION_COOKIE_SECURE = _PUBLIC_ADDRESS.secure
+CSRF_COOKIE_SECURE = _PUBLIC_ADDRESS.secure
+if _PUBLIC_ADDRESS.secure:
+    # The HTTPS proxy in front must overwrite this header, and port 8000 must not be reachable
+    # from outside, or a client could set it.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 SECURE_REFERRER_POLICY = "same-origin"

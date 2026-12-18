@@ -27,7 +27,8 @@ Three events are sent: an incident opened, its severity raised, and it resolved
    ```
 
    `SENTINEL_PUBLIC_URL` is the address people open the dashboard at, without a path. Links use
-   it, and sign-in is accepted only from it.
+   it, and sign-in is accepted only from it. Any address other than a local one must start with
+   `https`.
 
    To rotate the key, put the new one first and keep the old one after a comma until
    every channel has been saved again.

@@ -17,6 +17,7 @@ from rest_framework.test import APIClient
 from sentinel.auth import oidc
 from sentinel.models import AuditEntry, ExternalIdentity, IdentityProvider, Workspace, WorkspaceMembership
 from sentinel.tests.helpers import bearer_token
+from sentinel.views.sso import FLOW_COOKIE
 from sentinel.views.auth import _sso_refresh
 from sentinel.workspaces.scope import demo_workspace
 
@@ -288,3 +289,17 @@ class SessionTests(Fixtures):
         self.assertEqual(self.call("put", "/api/workspaces/v1/sso/", self.users["owner"], body).status_code, 200)
         self.assertEqual(IdentityProvider.objects.get().break_glass_user, self.users["owner"])
         self.assertEqual(self.call("get", "/api/notifications/v1/inbox/unread-count/", self.users["owner"]).status_code, 200)
+
+
+class CookieFlagTests(Fixtures):
+    """Spec debug-off-by-default: both flow cookies follow SESSION_COOKIE_SECURE."""
+
+    def test_the_flow_cookies_are_secure_when_the_address_is_https(self):
+        self.provider()
+        for secure in (True, False):
+            with self.subTest(secure=secure), override_settings(SESSION_COOKIE_SECURE=secure):
+                started, _ = self.start()
+                self.assertEqual(bool(started.cookies[FLOW_COOKIE]["secure"]), secure)
+                linked = self.call("post", "/api/auth/v1/sso/link/", self.users["viewer"], {"workspace": "acme"})
+                self.assertEqual(linked.status_code, 200, linked.content)
+                self.assertEqual(bool(linked.cookies[FLOW_COOKIE]["secure"]), secure)

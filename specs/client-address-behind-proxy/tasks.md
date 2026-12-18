@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: backend
 status: active
 created: 2026-12-18 00:31
-updated: 2026-12-18 09:10
+updated: 2026-12-18 09:12
 ---
 
 # Tasks — Sign-in limits count each visitor behind a proxy
@@ -42,7 +42,7 @@ updated: 2026-12-18 09:10
 | Only the new function reads `REMOTE_ADDR` | `auto:check` | `grep -rn REMOTE_ADDR backend/sentinel`, tests left out: only `common/client_address.py` |
 | Real development proxy | `auto:check` | Disposable containers, the API with `SENTINEL_TRUSTED_PROXIES` set to the proxy. Sign-up: A, forging a new address each time, 201 ×5 then 429; B 201 ×3. Directly at the API, forging each time: 201 ×5 then 429. Sign-in: A 401 ×5 wrong, 401 right; B 200. Provider: A allowed ×30 then `sso_rate_limited`; B allowed (2026-12-18) |
 | Backend tests | `auto:test` | `python manage.py test sentinel --settings=config.test_settings`: 530 tests, OK, 2 skipped (2026-12-18) |
-| Frontend type check and build | `auto:check` | `npm run build`: passes. `npm test`: 288 pass, 1 fails; the same test fails on `core-development` without this change (landing claim versus `docs/guides/sso.md`) |
+| Frontend type check and build | `auto:check` | `npm run build`: passes. `npm test` with the whole repository present: 289 pass (2026-12-18) |
 | Local sign-in on port 5174 | `manual:ui` | Pending: the shared stack cannot be rebuilt during the evaluation run, until about 2026-12-20 |
 
 - [x] Record every automatic command result.

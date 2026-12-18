@@ -2,6 +2,8 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 from .origins import public_address
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -9,12 +11,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 RAW_TELEMETRY_RETENTION_DAYS = max(1, int(os.environ.get("RAW_TELEMETRY_RETENTION_DAYS", "3")))
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
-DEBUG = True
 # The dashboard address: used in message links, as the redirect origin of every provider sign-in,
 # and as the address sign-in is accepted from (spec configurable-sign-in-origins). It also decides
 # whether cookies are Secure (spec debug-off-by-default).
 PUBLIC_URL = os.environ.get("SENTINEL_PUBLIC_URL", "http://localhost:5174").rstrip("/")
 _PUBLIC_ADDRESS = public_address(PUBLIC_URL)
+# Debug pages show routes, tracebacks and settings to anyone who causes an error, so debug is on only
+# when asked for, and only on a local address (spec debug-off-by-default).
+DEBUG = os.environ.get("SENTINEL_DEBUG", "").lower() == "true"
+if DEBUG and not _PUBLIC_ADDRESS.local:
+    raise ImproperlyConfigured("SENTINEL_DEBUG=true is allowed only while SENTINEL_PUBLIC_URL is a local address.")
 ALLOWED_HOSTS = list(dict.fromkeys(["localhost", "127.0.0.1", "api", "testserver", _PUBLIC_ADDRESS.host]))
 
 INSTALLED_APPS = [

@@ -3,6 +3,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from .origins import public_address
+from .proxies import trusted_proxies
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -15,6 +16,9 @@ DEBUG = True
 PUBLIC_URL = os.environ.get("SENTINEL_PUBLIC_URL", "http://localhost:5174").rstrip("/")
 _PUBLIC_ADDRESS = public_address(PUBLIC_URL)
 ALLOWED_HOSTS = list(dict.fromkeys(["localhost", "127.0.0.1", "api", "testserver", _PUBLIC_ADDRESS.host]))
+# Proxies whose X-Forwarded-For names the visitor for the sign-in limits (spec
+# client-address-behind-proxy). Empty: every request counts under the address that connected.
+TRUSTED_PROXIES = trusted_proxies(os.environ.get("SENTINEL_TRUSTED_PROXIES", ""))
 
 INSTALLED_APPS = [
     "django.contrib.auth",

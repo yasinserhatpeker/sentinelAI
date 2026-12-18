@@ -60,6 +60,8 @@ LOGGING = {
         "sentinel": {"handlers": ["console"], "level": os.environ.get("SENTINEL_LOG_LEVEL", "INFO"), "propagate": False},
         # Django's development server lines, without the one-time code of a sign-in callback.
         "django.server": {"handlers": ["server"], "level": "INFO", "propagate": False},
+        # Django logs to the console only in debug by default; keep errors and their tracebacks.
+        "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
 

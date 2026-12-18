@@ -51,6 +51,8 @@ Code: `backend/sentinel/views/auth.py`, `views/social.py`, `views/sso.py`, `auth
 - The access token lives 10 minutes and only in the page's memory.
 - The refresh token is an HttpOnly cookie for `/api/auth/`. It is replaced at each use, and the old
   one stops working. Signing out ends it.
+- Every sign-in cookie is marked `Secure` when `SENTINEL_PUBLIC_URL` starts with `https`, and not on
+  a local `http` address. A public `http` address stops startup. Code: `backend/config/origins.py`.
 - Company sessions are not extended past 8 hours and stop when the project removes its provider.
 - Five failed passwords for one address and identifier block that pair for 15 minutes. The answer
   is the same as for a wrong password. Google, GitHub and company sign-in share a limit of 30

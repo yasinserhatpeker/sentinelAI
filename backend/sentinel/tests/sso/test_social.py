@@ -18,6 +18,7 @@ from sentinel.auth.oidc import SsoError
 from sentinel.common.callback_privacy import CallbackQueryLogFilter, hide_callback_query
 from sentinel.models import AuditEntry, IdentityProvider, SocialIdentity, Workspace, WorkspaceMembership
 from sentinel.tests.helpers import bearer_token
+from sentinel.views.social import FLOW_COOKIE
 
 SIGNING_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -370,3 +371,14 @@ class CallbackPrivacyTests(SimpleTestCase):
         span = Span({"http.target": "/api/incidents/v1/?service=a"})
         hide_callback_query(span, RequestFactory().get("/api/incidents/v1/?service=a"))
         self.assertEqual(span.attributes["http.target"], "/api/incidents/v1/?service=a")
+
+
+class CookieFlagTests(Fixtures):
+    """Spec debug-off-by-default: the flow cookie follows SESSION_COOKIE_SECURE."""
+
+    def test_the_flow_cookie_is_secure_when_the_address_is_https(self):
+        for secure in (True, False):
+            with self.subTest(secure=secure), override_settings(SESSION_COOKIE_SECURE=secure, CSRF_COOKIE_SECURE=secure):
+                self.client.cookies.clear()
+                self.start()
+                self.assertEqual(bool(self.client.cookies[FLOW_COOKIE]["secure"]), secure)

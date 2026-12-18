@@ -11,6 +11,30 @@ address, such as `http://localhost:5180`, set `SENTINEL_PUBLIC_URL` to it in `.e
 `api` and `worker` services. Both 5174 addresses keep working only while the setting is a local
 address. Any other address gets 403 at sign-in, and a malformed setting stops the API with an error.
 
+## Debug pages
+
+Debug is off by default. An error then shows a short page, and the traceback goes to the `api`
+log (`docker compose logs api`). To see Django's debug pages, set `SENTINEL_DEBUG=true` in `.env`
+and recreate the `api` service. Debug is allowed only while `SENTINEL_PUBLIC_URL` is a local
+address; otherwise the API stops with an error. Debug pages show routes, tracebacks and settings to
+anyone who causes an error.
+
+## Behind HTTPS
+
+An address other than `localhost`, `127.0.0.1` or `[::1]` must start with `https`; a public `http`
+address stops the API. With an `https` address:
+
+- The refresh, CSRF and sign-in flow cookies are marked `Secure`.
+- The API treats a request as HTTPS when the proxy sends `X-Forwarded-Proto: https`. The proxy in
+  front must set this header itself and overwrite any value the browser sent.
+- Port 8000 must not be reachable from outside, or a client could send that header directly. The
+  local Compose file publishes it, so do not expose this machine's port 8000.
+- Sending `http` visitors to `https` and HSTS belong to the proxy. Django does not redirect, because
+  the collector and the demo services call the API over `http://api:8000`.
+
+The API still runs Django's development server. A production server for the API and the dashboard is
+not part of this setup.
+
 ## Start and collect real telemetry
 
 1. Copy `.env.example` to `.env` and set local-only values.

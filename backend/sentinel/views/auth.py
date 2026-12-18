@@ -66,7 +66,7 @@ def _set_refresh_cookie(response, refresh, max_age: int = 86400):
         "sentinel_refresh",
         str(refresh),
         httponly=True,
-        secure=not settings.DEBUG,
+        secure=settings.SESSION_COOKIE_SECURE,
         samesite="Lax",
         path="/api/auth/",
         max_age=max_age,

@@ -26,7 +26,7 @@ MALFORMED = (
 
 class PublicAddressTests(SimpleTestCase):
     def test_a_public_address_allows_only_itself(self):
-        self.assertEqual(public_address(SITE), ("sentinel.example", [SITE]))
+        self.assertEqual(public_address(SITE), ("sentinel.example", [SITE], False, True))
 
     def test_a_local_address_also_allows_both_5174_addresses(self):
         for url in LOCAL_ORIGINS:
@@ -35,17 +35,30 @@ class PublicAddressTests(SimpleTestCase):
             self.assertEqual(public_address(url).origins, [url, *LOCAL_ORIGINS])
 
     def test_names_that_only_look_local_are_public(self):
-        for url in ("http://localhost.example:5174", "http://127.0.0.1.example"):
-            self.assertEqual(public_address(url).origins, [url])
+        for url in ("https://localhost.example:5174", "https://127.0.0.1.example"):
+            self.assertEqual(public_address(url)[1:3], ([url], False))
+
+    def test_a_public_address_must_be_https(self):
+        # Spec debug-off-by-default: Secure cookies are dropped on plain HTTP.
+        for url in ("http://sentinel.example", "http://192.168.1.20:5174", "http://localhost.example:5174",
+                    "http://user:hidden-value@sentinel.example"):
+            with self.subTest(url=url), self.assertRaises(ImproperlyConfigured) as caught:
+                public_address(url)
+            self.assertIn("SENTINEL_PUBLIC_URL", str(caught.exception))
+            self.assertNotIn("hidden-value", str(caught.exception))
+
+    def test_only_https_makes_cookies_secure(self):
+        for url, local, secure in ((LOCAL_ORIGINS[0], True, False), ("https://localhost:8443", True, True), (SITE, False, True)):
+            self.assertEqual(public_address(url)[2:], (local, secure))
 
     def test_the_origin_has_the_form_a_browser_sends(self):
         for url, origin in (
             ("HTTPS://Sentinel.Example:443", SITE),
-            ("http://sentinel.example:80", "http://sentinel.example"),
+            ("http://LOCALHOST:80", "http://localhost"),
             ("https://sentinel.example:80", "https://sentinel.example:80"),
             ("https://[2001:DB8:0::1]:8443", "https://[2001:db8::1]:8443"),
         ):
-            self.assertEqual(public_address(url).origins, [origin])
+            self.assertEqual(public_address(url).origins[0], origin)
 
     def test_a_malformed_address_is_refused_without_showing_it(self):
         for url in MALFORMED:
@@ -59,7 +72,7 @@ class SettingsTests(SimpleTestCase):
     """Load the real settings module in a new process, as a starting service does."""
 
     def load(self, **environment):
-        base = {key: value for key, value in os.environ.items() if key != "SENTINEL_PUBLIC_URL"}
+        base = {key: value for key, value in os.environ.items() if key not in ("SENTINEL_PUBLIC_URL", "SENTINEL_DEBUG")}
         code = "from config import settings as s; print(s.CSRF_TRUSTED_ORIGINS, s.ALLOWED_HOSTS)"
         return subprocess.run([sys.executable, "-c", code], cwd=settings.BASE_DIR, env={**base, **environment},
                               capture_output=True, text=True, timeout=60)

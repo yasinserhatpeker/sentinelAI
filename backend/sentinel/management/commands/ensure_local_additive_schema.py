@@ -1,6 +1,5 @@
 """Repair explicitly allowlisted additive columns in legacy local databases."""
 
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
@@ -11,9 +10,6 @@ class Command(BaseCommand):
     help = "Ensure allowlisted nullable columns exist after legacy runtime-generated migrations."
 
     def handle(self, *args, **options):
-        if not settings.DEBUG:
-            raise CommandError("local_additive_schema_repair_requires_debug")
-
         table = DetectionDecision._meta.db_table
         with connection.cursor() as cursor:
             columns = {column.name for column in connection.introspection.get_table_description(cursor, table)}

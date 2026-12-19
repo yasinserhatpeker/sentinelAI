@@ -28,8 +28,12 @@ Redis + Celery, OpenTelemetry, scikit-learn, a simple external LLM API, and Dock
 
 ## Spec lifecycle
 
-The full process is in `specs/README.md`; this is only a pointer. Significant work uses
-an English three-file spec; work without any blocking decision may use a one-file light spec. An agent opens it as `draft`, reports decisions, assumptions,
+Every spec rule is in `.specify/memory/constitution.md`; this is only a pointer, and
+`specs/README.md` is a short map. Specs are written with GitHub Spec Kit in a hybrid model:
+Spec Kit's skills write the files, the project keeps approval, blocking decisions, the index,
+the archive and `specs/check.py`. Significant work uses an English three-file spec
+(`/speckit-specify` with `SPECIFY_FEATURE_DIRECTORY=specs/<slug>`, then clarify, plan, tasks
+and analyze); work without any blocking decision may use a one-file light spec. An agent opens it as `draft`, reports decisions, assumptions,
 pending gates and open questions, then stops. Only explicit user approval changes it to
 `active` and permits implementation. When all acceptance criteria and archive checks pass,
 the spec moves to `specs/archive/YYYY-MM-DD-slug/` as `done`.
@@ -57,11 +61,14 @@ Delete the source branch after its pull request is merged. Commit
 subjects are English and use `<type>: <short subject>`, followed by a `Spec: <slug>`
 trailer, or `Spec: none (<reason>)`. CI checks this and the spec rules with `specs/check.py`. A completed spec is archived only after its archive gate passes.
 
-Agents never generate or commit migration files. A required model-state change is
-recorded in its spec; local Docker development generates migrations per environment
-outside the source tree.
+Migration files never enter the codebase or GitHub. Agents may generate or import them
+for a local environment, for example with `makemigrations` inside the api container,
+which writes to the `local_migrations` Docker volume, but never into the project folder on
+the host (worktrees included), where they would show up in the editor, and they never
+commit or push them. `.gitignore` excludes `backend/*/migrations/[0-9]*.py`. A
+required model-state change is recorded in its spec.
 
 ## Precedence
 
-Project security invariants and `specs/README.md` take precedence over copied generic
-rules. `frontend/.ai/app.md` takes precedence over the shared frontend conventions.
+Project security invariants and `.specify/memory/constitution.md` take precedence over
+copied generic rules and Spec Kit's own defaults. `frontend/.ai/app.md` takes precedence over the shared frontend conventions.

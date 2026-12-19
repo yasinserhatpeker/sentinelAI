@@ -7,5 +7,5 @@ drift apart.
 
 Further rules:
 
-- [specs/README.md](specs/README.md): spec lifecycle and archive gate.
+- [.specify/memory/constitution.md](.specify/memory/constitution.md): every spec rule (Spec Kit, hybrid model); [specs/README.md](specs/README.md) is a short map.
 - `backend/.ai/` and `frontend/.ai/`: backend and frontend conventions.

@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Check the specs against the rules in specs/README.md.
+"""Check the specs against the rules in .specify/memory/constitution.md.
 
     python3 specs/check.py                          every spec and the index
     python3 specs/check.py --commits <base>..<head>  also the commits of that range
+
+A spec is one of three layouts: requirements.md + design.md + tasks.md, a light spec.md, or the
+GitHub Spec Kit files spec.md + plan.md + tasks.md (blocking decisions in plan.md).
 
 Prints every problem and exits with 1 when there is one. Standard library only.
 """
@@ -17,6 +20,7 @@ from pathlib import Path
 
 FULL_FILES = ("requirements.md", "design.md", "tasks.md")
 LIGHT_FILE = "spec.md"
+KIT_FILES = ("spec.md", "plan.md", "tasks.md")  # GitHub Spec Kit; gates live in plan.md
 FIELDS = ("slug", "title", "author", "area", "status", "created", "updated")
 MAIN_FIELDS = ("branches", "verification")  # requirements.md and spec.md only
 STATUSES = ("draft", "active", "done")
@@ -75,10 +79,16 @@ def check_spec(folder: Path, archived: bool) -> list[tuple[str, str]]:
         return [("name", "the archive folder is not named YYYY-MM-DD-<slug>")]
     slug = named[2] if named else folder.name
 
-    light = (folder / LIGHT_FILE).exists()
-    if light and any((folder / name).exists() for name in FULL_FILES):
-        problems.append(("files", f"has both {LIGHT_FILE} and files of a full spec"))
-    names = (LIGHT_FILE,) if light else FULL_FILES
+    head = front_matter((folder / LIGHT_FILE).read_text(encoding="utf-8")) if (folder / LIGHT_FILE).exists() else {}
+    light = bool(head) and head.get("verification") == "light"
+    kit = not light and ((folder / "plan.md").exists() or bool(head))
+    if light and any((folder / name).exists() for name in ("plan.md",) + FULL_FILES):
+        problems.append(("files", f"has both a light {LIGHT_FILE} and plan.md or files of a full spec"))
+    elif kit and any((folder / name).exists() for name in ("requirements.md", "design.md")):
+        problems.append(("files", "has files of both a Spec Kit spec and a full spec"))
+    names = (LIGHT_FILE,) if light else KIT_FILES if kit else FULL_FILES
+    if kit and head.get("status") == "draft":
+        names = tuple(name for name in KIT_FILES if name == LIGHT_FILE or (folder / name).exists())  # before /speckit-plan
     texts = {name: (folder / name).read_text(encoding="utf-8") for name in names if (folder / name).exists()}
     problems += [("files", f"{name} is missing") for name in names if name not in texts]
     if len(texts) < len(names):
@@ -106,12 +116,14 @@ def check_spec(folder: Path, archived: bool) -> list[tuple[str, str]]:
     if not archived and status == "done":
         problems.append(("status", "is done but not archived"))
 
-    main, design, tasks = (texts[name] for name in (names if not light else names * 3))
+    main, design, tasks = (texts.get(name, "") for name in ((LIGHT_FILE,) * 3 if light else KIT_FILES if kit else names))
     criteria = re.search(r"^## Acceptance criteria[^\n]*\n(.*?)(?=^## |\Z)", main, re.M | re.S)
     boxes = BOX.findall(criteria[1]) if criteria else []
     if not boxes:
         problems.append(("criteria", "has no acceptance criteria with checkboxes"))
 
+    if kit and LIGHT_STATEMENT in " ".join(main.split()):
+        problems.append(("decisions", f'is a full spec but still states "{LIGHT_STATEMENT}" Remove it, or set verification: light'))
     if light:
         if LIGHT_STATEMENT not in " ".join(main.split()):
             problems.append(("decisions", f'does not state "{LIGHT_STATEMENT}" A spec that needs one uses the three files'))
@@ -129,6 +141,10 @@ def check_spec(folder: Path, archived: bool) -> list[tuple[str, str]]:
             problems.append(("waiver", "waives an automatic criterion"))
         if not re.search(r"`?(?:auto|manual)[:`]", record_of(tasks)):
             problems.append(("record", "has no verification record"))
+        unchecked = [path.name for path in sorted((folder / "checklists").glob("*.md"))
+                     if re.search(r"^\s*- \[ \]", path.read_text(encoding="utf-8"), re.M)]
+        if unchecked:
+            problems.append(("checklists", f"is archived with unchecked items in checklists/{', checklists/'.join(unchecked)}"))
     return problems
 
 
@@ -219,7 +235,7 @@ def check_commits(revisions: str, slugs: set[str]) -> list[str]:
 
 
 def main(arguments: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Check the specs against specs/README.md.")
+    parser = argparse.ArgumentParser(description="Check the specs against .specify/memory/constitution.md.")
     parser.add_argument("--commits", metavar="BASE..HEAD", help="also check the Spec line of these commits")
     options = parser.parse_args(arguments)
     problems, slugs = check_specs(Path(__file__).resolve().parent, OLD_EXCEPTIONS)

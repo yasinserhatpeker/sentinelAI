@@ -2,7 +2,7 @@
 
 **Append-only — do not reformat this file.** Add a row when a spec is created and update
 the same row when its status changes. Do not move existing rows. Use the index rules in
-[`README.md`](./README.md) for repairs.
+[`constitution.md`](../.specify/memory/constitution.md) for repairs.
 
 **Columns:** `slug` identity · `title` · requesting human `author` · `area` · `status`
 (`draft` / `active` / `done`) · `updated` (`DD/MM/YYYY HH:mm`) · `location`.

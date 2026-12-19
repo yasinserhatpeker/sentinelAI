@@ -84,3 +84,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | debug-off-by-default | Debug pages off by default and Secure cookies on HTTPS | Yasin Serhat Peker | backend | active | 18/12/2026 00:24 | specs/debug-off-by-default/ |
 | client-address-behind-proxy | Sign-in limits count each visitor behind a proxy | Yasin Serhat Peker | backend | active | 18/12/2026 00:31 | specs/client-address-behind-proxy/ |
 | spec-kit-adoption | Write new specs with GitHub Spec Kit | Yasin Serhat Peker | ci | active | 19/12/2026 09:10 | specs/spec-kit-adoption/ |
+| two-step-verification | Two-step verification with an authenticator app | Yasin Serhat Peker | backend | draft | 19/12/2026 10:30 | specs/two-step-verification/ |

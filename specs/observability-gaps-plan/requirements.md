@@ -6,7 +6,7 @@ area: platform
 status: draft
 verification: full
 created: 2026-12-12 12:05
-updated: 2026-12-18 00:07
+updated: 2026-12-20 16:43
 branches: core-development
 ---
 
@@ -91,6 +91,28 @@ Proposed order, each its own spec. Size is a rough guess.
 | 8 | SLOs and error budget | What managers look at | L |
 | 9 | Trace view for a slow request | Ingested data, no screen | L |
 | 10 | ~~Log samples at incident time~~ | Dropped: keeps the privacy promise | — |
+
+### Market research notes (added 2026-12-20)
+
+A comparison with Datadog, Grafana, PagerDuty, incident.io, Sentry, Honeycomb and New Relic
+(13 Dec) gives each of these roadmap pieces a concrete shape. They stay later specs; this only
+records what each should look like when it starts.
+
+- **Piece 3, deploy markers:** a thin vertical line on the service and incident charts at the
+  moment a new version arrived; hovering it reads "orders-api new version, 14:02". The data
+  already arrives through `deployment-events`. Datadog marks versions on the service page and
+  flags a faulty one; Grafana draws annotations over charts.
+- **Piece 6, incident notes and summary:** the incident detail keeps a "What happened" timeline
+  open by default instead of inside the closed "Kayıt" section: opened, first deviation, new
+  version, owner, status changes and team notes in one stream. On close, a plain summary to
+  copy or export is built from that stream (incident.io and Datadog both draft a review from
+  their timeline).
+- **Piece 2, demo project:** an account with no data can open a demo project marked with an
+  "Örnek veri" strip, and Setup gets a "veri gelmiyor mu?" checklist (New Relic guides setup
+  step by step). The empty states themselves belong to `dashboard-ui-refresh` AC13.
+
+Copy for these screens uses "sürüm", "sapma" and "olay özeti", not "SLO", "anomali" or
+"postmortem".
 
 ## Open questions
 

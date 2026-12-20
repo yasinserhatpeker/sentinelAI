@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-12 11:58
-updated: 2026-12-18 00:07
+updated: 2026-12-20 16:43
 ---
 
 # Tasks — One status across screens and incident evidence that matches its finding
@@ -31,6 +31,8 @@ updated: 2026-12-18 00:07
 - [x] Check texts in the engine and in `REASONING_INSTRUCTION` name concrete checks and never
   ask for log or trace text. `use-baselines.ts` removed.
 - [x] Data inventory: no new stored data. The added fields are computed on read.
+- [ ] Duration line in the incident detail header from `started_at`, `last_seen_at` and `resolved_at`, with
+  TR and EN copy and a test (AC8, added 2026-12-20).
 
 ## Decisions made during implementation
 
@@ -52,6 +54,7 @@ updated: 2026-12-18 00:07
 | AC4 | `auto:test` | detail heading uses `incidentShortTitle`; live check matches list and detail |
 | AC5 | `auto:test` | `sentinel-rules.test.ts` severity reason |
 | AC6 | `auto:test` | `test_no_built_in_step_asks_for_logs_or_traces` |
+| AC8 | `auto:test` | pending |
 | AC7 | `manual:ui` | partial: frontend checked live on the demo incident (title, reason, evidence). The backend parts need the api image rebuilt before they show live. |
 
 - [x] Backend `manage.py test sentinel`: 436 tests OK.
@@ -61,4 +64,5 @@ updated: 2026-12-18 00:07
 
 2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
 
-**Still open:** AC7, the same story on three screens with an open incident.
+**Still open:** AC7, the same story on three screens with an open incident, and AC8, the
+duration line added on 2026-12-20.

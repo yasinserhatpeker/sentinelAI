@@ -6,7 +6,7 @@ area: frontend
 status: active
 verification: full
 created: 2026-12-11 19:35
-updated: 2026-12-18 00:07
+updated: 2026-12-20 16:43
 branches: feature/dashboard-ui-refresh
 ---
 
@@ -139,7 +139,9 @@ Saved views, incident owner and a profile page need API changes and live in a se
   applies to every selected incident, resolve asks once, failures are reported → `auto:test` + `manual:ui`
 - [x] AC12 — Bildirimler: selected rows can be marked read together → `manual:ui`
 - [ ] AC13 — Empty states on Genel durum, Servisler, Olaylar, Bildirimler and Değişiklik geçmişi
-  name the reason and one next step → `manual:ui`
+  name the reason and one next step → `manual:ui`. For an account with no service yet, the next
+  step points to Kurulum. The demo project and the "veri gelmiyor mu?" checklist from the
+  13 Dec market research are roadmap piece 2 in `observability-gaps-plan`, not part of AC13.
 - [x] AC14 — Shortcuts: `g o/s/i/n/e/k/a/h`, `j`/`k`, `?`; none fire in inputs or dialogs
   → `auto:test`
 

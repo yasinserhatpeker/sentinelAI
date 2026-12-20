@@ -65,7 +65,18 @@ updated: 2026-12-18 00:07
 - [x] Dependency join only through a related member that is critical or anomalous in two windows of the last 15 minutes, read from counting decisions so window order does not matter; tests.
 - [x] Single critical window opens an incident; tests.
 - [x] Holdout gap allowed up to 90 minutes; `show_analysis_accuracy` reports incidents without a fault.
-- [ ] New spaced holdout with `--gap-minutes 80` (about 12 hours); `show_analysis_accuracy` and `show_model_scores --summary` with the v3 candidates, now with normal windows in range.
+- [x] New spaced holdout with `--gap-minutes 80` (about 12 hours); `show_analysis_accuracy` and `show_model_scores --summary` with the v3 candidates, now with normal windows in range.
+  Run 2026-12-11 13:15 – 2026-12-12 08:11 UTC, 8 faults, window `--start 2026-12-11T13:10:00+00:00 --end 2026-12-12T09:40:00+00:00`.
+  - `show_analysis_accuracy`: incident found 5/8, incident root service 4/8, built-in finding root service 4/5.
+    Missed incidents: queue backlog (reporting-worker), database load (inventory-api), task failure (reporting-worker).
+    Memory pressure (payments-api): incident found, wrong root. 7 incidents with no fault in range.
+  - `show_model_scores --summary` (active model / v3 candidate, faults caught):
+    inventory-api 2/2 / 1/2; payments-api 1/1 / 0/1; notifications-api 1/1 / 1/1; reporting-worker 1/1 / 1/1;
+    orders-api no scorable fault. No false alarms for either. No candidate beats the active model; none activated.
+  - Not valid evidence: memory pressure ran 6 h 23 min because the Mac slept on battery from 00:41 to 09:36 local
+    time (`pmset` log), so it has no complete source windows. The CPU spike on orders-api has
+    `measured_effect_verified: false`, so it gives no fault window to score. The task failure fault is not scored
+    by `show_model_scores` either.
 
 ## Phase 2 — Verification record
 

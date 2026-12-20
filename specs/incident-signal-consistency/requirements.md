@@ -6,7 +6,7 @@ area: platform
 status: active
 verification: full
 created: 2026-12-12 11:58
-updated: 2026-12-18 00:07
+updated: 2026-12-20 16:43
 branches: core-development
 ---
 
@@ -44,6 +44,11 @@ contradicts itself. For a monitoring product this costs trust first:
 - Changes in the healthy direction (latency down, errors down) are not shown as evidence.
 - One incident title, used in the list, the detail, notifications and history.
 - One sentence explaining the severity ("Critical: failed jobs went from 0 to 120").
+- The top of the incident detail says how long it has been open and whether it is still going:
+  "42 dk'dır açık · son sapma 3 dk önce", or "12 dk'dır sakin, kapanmayı bekliyor" for a
+  recovering incident. Built from the incident's existing `started_at`, `last_seen_at` and `resolved_at` times; no new
+  stored data. Added 2026-12-20 from the 13 Dec market research (Sentry shows first and last
+  seen at the top of an issue).
 - Suggestions: only steps tied to a stored evidence row or a related service; no step that
   needs data Sentinel does not have (logs, traces). With suggestions turned off, the panel says
   so instead of showing nothing.
@@ -67,6 +72,9 @@ status flow; decision traceability (event IDs, model/version, configuration).
 - [x] AC5 — Each incident has a severity reason built from its lead deviation → `auto:test`
 - [x] AC6 — Suggestion steps reference only stored evidence or related services; prompts and
   post-processing reject steps about logs or traces → `auto:test`
+- [ ] AC8 — The incident detail header shows the open duration and the time since the last
+  deviation, or the quiet duration for a recovering incident, in TR and EN; a resolved incident
+  shows how long it lasted → `auto:test`
 - [ ] AC7 — Demo check: with an open incident on a recovered service, overview, service page
   and incident tell the same story in TR and EN, light and dark → `manual:ui`
 
@@ -77,7 +85,7 @@ status flow; decision traceability (event IDs, model/version, configuration).
 | backend overview | `recovering` status, count rule, `overview.v4` |
 | backend incidents | `lead_metric`, `severity_reason`, single `title`, stored deviations in the detail payload |
 | backend analysis | suggestion prompt and output filter |
-| frontend | overview figures, service sentence, incident chart, evidence table, titles |
+| frontend | overview figures, service sentence, incident chart, evidence table, titles, duration line |
 | docs | data inventory if the payload gains fields |
 
 ## Open questions

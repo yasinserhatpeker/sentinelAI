@@ -30,12 +30,18 @@ class CheckTests(unittest.TestCase):
         self.rows = []
 
     def spec(self, slug="demo", status="active", archived=False, box="x", criteria="Works → `auto:test`", decisions=DECISIONS,
-             record="| Works | `auto:test` | OK |", design_status=None, light=None, **changes):
+             record="| Works | `auto:test` | OK |", design_status=None, light=None, kit=False, **changes):
         place = f"archive/2026-12-18-{slug}" if archived else slug
         folder = self.root / place
         folder.mkdir(parents=True)
-        if light is not None:
-            (folder / "spec.md").write_text(head(slug, status, **changes) + light)
+        if kit:
+            (folder / "spec.md").write_text(head(slug, status, **changes) + f"## Acceptance criteria\n\n- [{box}] {criteria}\n")
+            (folder / "plan.md").write_text(head(slug, design_status or status, main=False) + "## Blocking decisions\n\n" + decisions)
+            (folder / "tasks.md").write_text(head(slug, status, main=False) + f"- [x] T001 Build\n\n## Verification record\n\n{record}\n")
+            (folder / "checklists").mkdir()
+            (folder / "checklists" / "requirements.md").write_text("- [x] No implementation details\n")
+        elif light is not None:
+            (folder / "spec.md").write_text(head(slug, status, **({"verification": "light"} | changes)) + light)
         else:
             (folder / "requirements.md").write_text(head(slug, status, **changes) + f"## Acceptance criteria\n\n- [{box}] {criteria}\n\n## Open questions\n")
             (folder / "design.md").write_text(head(slug, design_status or status, main=False) + decisions)
@@ -62,6 +68,63 @@ class CheckTests(unittest.TestCase):
         for name in ("_template", "__pycache__", "current"):
             (self.root / name).mkdir()
         self.assertEqual(self.problems(), [])
+
+    def test_spec_kit_specs_pass(self):
+        self.spec("six", kit=True, box=" ")
+        self.spec("seven", "done", archived=True, kit=True)
+        self.spec("eight", "draft", kit=True, decisions=DECISIONS.replace("not_applicable: no change", "pending"), box=" ")
+        self.assertEqual(self.problems(), [])
+
+    def test_spec_kit_draft_before_plan(self):
+        folder = self.spec("eleven", "draft", kit=True, box=" ")
+        (folder / "plan.md").unlink()
+        (folder / "tasks.md").unlink()
+        self.assertEqual(self.problems(), [])
+
+    def test_spec_kit_active_needs_plan(self):
+        (self.spec(kit=True) / "plan.md").unlink()
+        self.assert_one("plan.md is missing")
+
+    def test_spec_kit_light_spec_with_checklist(self):
+        folder = self.spec("twelve", light=LIGHT_TEXT)
+        (folder / "checklists").mkdir()
+        (folder / "checklists" / "requirements.md").write_text("- [x] No implementation details\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_full_spec_keeps_the_light_sentence(self):
+        folder = self.spec(kit=True)
+        (folder / "spec.md").write_text((folder / "spec.md").read_text() + "\nNone of the five blocking decisions applies.\n")
+        self.assert_one("is a full spec but still states")
+
+    def test_light_spec_with_a_plan(self):
+        (self.spec(light=LIGHT_TEXT) / "plan.md").write_text(head(main=False) + DECISIONS)
+        self.assert_one("has both a light spec.md and plan.md")
+
+    def test_spec_kit_missing_tasks(self):
+        (self.spec(kit=True) / "tasks.md").unlink()
+        self.assert_one("tasks.md is missing")
+
+    def test_spec_kit_missing_main_field(self):
+        self.spec(kit=True, verification=None)
+        self.assert_one("spec.md has no verification")
+
+    def test_spec_kit_pending_decision_blocks_an_active_spec(self):
+        self.spec(kit=True, decisions=DECISIONS.replace("not_applicable: no change", "pending", 1))
+        self.assert_one("blocking decisions not made: Data ownership and retention")
+
+    def test_spec_kit_mixed_with_full_files(self):
+        (self.spec(kit=True) / "design.md").write_text(head(main=False) + DECISIONS)
+        self.assert_one("both a Spec Kit spec and a full spec")
+
+    def test_spec_kit_archived_with_open_task(self):
+        folder = self.spec("nine", "done", archived=True, kit=True)
+        (folder / "tasks.md").write_text(head("nine", "done", main=False) + "- [ ] T001 Build\n\n## Verification record\n\n| W | `auto:test` | OK |\n")
+        self.assert_one("unticked box")
+
+    def test_spec_kit_archived_with_open_checklist(self):
+        folder = self.spec("ten", "done", archived=True, kit=True)
+        (folder / "checklists" / "requirements.md").write_text("- [ ] No implementation details\n")
+        self.assert_one("unchecked items in checklists/requirements.md")
 
     def test_missing_file(self):
         (self.spec() / "tasks.md").unlink()

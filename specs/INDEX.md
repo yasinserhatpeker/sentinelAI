@@ -2,7 +2,7 @@
 
 **Append-only — do not reformat this file.** Add a row when a spec is created and update
 the same row when its status changes. Do not move existing rows. Use the index rules in
-[`README.md`](./README.md) for repairs.
+[`constitution.md`](../.specify/memory/constitution.md) for repairs.
 
 **Columns:** `slug` identity · `title` · requesting human `author` · `area` · `status`
 (`draft` / `active` / `done`) · `updated` (`DD/MM/YYYY HH:mm`) · `location`.
@@ -83,3 +83,5 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | configurable-sign-in-origins | Sign-in accepts the configured dashboard address | Yasin Serhat Peker | backend | active | 18/12/2026 00:18 | specs/configurable-sign-in-origins/ |
 | debug-off-by-default | Debug pages off by default and Secure cookies on HTTPS | Yasin Serhat Peker | backend | active | 18/12/2026 00:24 | specs/debug-off-by-default/ |
 | client-address-behind-proxy | Sign-in limits count each visitor behind a proxy | Yasin Serhat Peker | backend | active | 18/12/2026 00:31 | specs/client-address-behind-proxy/ |
+| spec-kit-adoption | Write new specs with GitHub Spec Kit | Yasin Serhat Peker | ci | active | 19/12/2026 09:10 | specs/spec-kit-adoption/ |
+| two-step-verification | Two-step verification with an authenticator app | Yasin Serhat Peker | backend | draft | 19/12/2026 10:30 | specs/two-step-verification/ |

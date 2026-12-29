@@ -3,7 +3,7 @@
 from rest_framework import permissions
 from rest_framework.exceptions import PermissionDenied
 
-from .machine_auth import OTLP_COLLECTOR_PRINCIPAL, WORKSPACE_KEY_PRINCIPAL, DemoServicePrincipal
+from .machine_auth import OTLP_COLLECTOR_PRINCIPAL, WORKSPACE_KEY_PRINCIPAL, MachinePrincipal
 
 OPERATOR_GROUP = "sentinel-operator"
 
@@ -31,23 +31,23 @@ class IsDeveloperOrMachine(permissions.BasePermission):
     def has_permission(self, request, view):
         user = request.user
         return bool(
-            isinstance(user, DemoServicePrincipal)
+            isinstance(user, MachinePrincipal)
             or dashboard_role(user) == "developer"
         )
 
 
 class IsWorkspaceKey(permissions.BasePermission):
-    """Only a workspace ingestion key; never a demo token, a session or a JWT."""
+    """Only a workspace ingestion key; never the Collector key, a session or a JWT."""
 
     def has_permission(self, request, view):
         user = request.user
-        return isinstance(user, DemoServicePrincipal) and user.name == WORKSPACE_KEY_PRINCIPAL
+        return isinstance(user, MachinePrincipal) and user.name == WORKSPACE_KEY_PRINCIPAL
 
 
 class IsOtlpCollector(permissions.BasePermission):
     def has_permission(self, request, view):
         user = request.user
-        return isinstance(user, DemoServicePrincipal) and user.name in (OTLP_COLLECTOR_PRINCIPAL, WORKSPACE_KEY_PRINCIPAL)
+        return isinstance(user, MachinePrincipal) and user.name in (OTLP_COLLECTOR_PRINCIPAL, WORKSPACE_KEY_PRINCIPAL)
 
 
 # Per-project rights. One table, enforced on the server and sent to the dashboard, so a right

@@ -436,7 +436,7 @@ class IncidentTests(TestCase):
         self.assertEqual(purge_expired_events(), 1)
 
     def test_technical_evidence_machine_auth_and_no_raw_fields(self):
-        from sentinel.auth.machine_auth import DemoTelemetryTokenAuthentication
+        from sentinel.tests.helpers import demo_key_headers
 
         body = {"schema_version": "technical-evidence.v1", "events": [{
             "event_id": str(uuid4()), "observed_at": self.now.isoformat(),
@@ -446,7 +446,7 @@ class IncidentTests(TestCase):
         self.assertEqual(self.client.post("/api/technical-evidence/v1/", body, format="json").status_code, 401)
         accepted = self.client.post(
             "/api/technical-evidence/v1/", body, format="json",
-            HTTP_X_TELEMETRY_SIGNATURE=DemoTelemetryTokenAuthentication.expected_signature(),
+            **demo_key_headers(),
         )
         self.assertEqual(accepted.status_code, 202)
         body["events"][0]["raw_message"] = "secret"

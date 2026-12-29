@@ -82,7 +82,7 @@ class SettingsTests(SimpleTestCase):
         self.assertEqual(loaded.stdout.strip(), f"{[SITE]} {['localhost', '127.0.0.1', 'api', 'testserver', 'sentinel.example']}")
 
     def test_without_the_setting_both_local_addresses_work(self):
-        self.assertEqual(self.load().stdout.strip(), f"{list(LOCAL_ORIGINS)} {['localhost', '127.0.0.1', 'api', 'testserver']}")
+        self.assertEqual(self.load().stdout.strip(), f"{list(LOCAL_ORIGINS)} {['localhost', '127.0.0.1', 'api', 'testserver', 'host.docker.internal']}")
 
     def test_an_empty_or_malformed_setting_stops_startup(self):
         for url in ("", "https://user:hidden-value@sentinel.example"):

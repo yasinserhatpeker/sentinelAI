@@ -6,8 +6,8 @@ area: platform
 status: active
 verification: full
 created: 2026-12-11 11:55
-updated: 2026-12-18 00:07
-branches: feature/demo-services-decoupling → core-development
+updated: 2026-12-29 15:45
+branches: feature/demo-services-decoupling, feature/remove-demo-services → core-development
 ---
 
 # Move the demo microservices out of the product and connect them through public contracts
@@ -144,9 +144,9 @@ documented contracts:
 
 ## Acceptance criteria
 
-- [ ] No file under `backend/sentinel` (outside `tests/fixtures`) or `frontend/src` contains a
+- [x] No file under `backend/sentinel` (outside `tests/fixtures`) or `frontend/src` contains a
       demo service name; a test enforces it → `auto:test`
-- [ ] Demo containers have no `DJANGO_SECRET_KEY`; telemetry is accepted with the demo
+- [x] Demo containers have no `DJANGO_SECRET_KEY`; telemetry is accepted with the demo
       workspace key; the old HMAC principal is removed → `auto:test` + `manual:api`
 - [ ] Feature rows recomputed for a recorded demo window equal those from the current code → `auto:test`
 - [x] Service map API: workspace-scoped, role-checked (`owner`/`admin` write), audited, bounded
@@ -155,11 +155,11 @@ documented contracts:
       unregistered service or fault type is refused → `auto:test`
 - [ ] A minimal example service, configured only through `.env` with a new workspace's key, appears
       in that workspace's dashboard with no product code change and no file upload → `manual:ui`
-- [ ] This repository contains no `demo-services/` or `workload/`, and `docker-compose.yml` defines
+- [x] This repository contains no `demo-services/` or `workload/`, and `docker-compose.yml` defines
       only the product (database, Redis, collector, API, worker, beat, frontend) → `auto:check`
 - [ ] The demo repository starts with one command against a running SentinelAI; workload data
       reaches the demo workspace and a fault experiment runs end to end → `manual:ui`
-- [ ] Feature rows and model scores for the demo continue after the switch without retraining → `manual:api`
+- [x] Feature rows and model scores for the demo continue after the switch without retraining → `manual:api`
 - [x] Forbidden OTLP attributes, span events and log bodies are not stored anywhere → `auto:test`
 - [x] Direct-ingestion `dimensions` accept only allow-listed keys → `auto:test`
 - [x] Every model field is listed in `docs/security/data-inventory.md`; a new unlisted field fails a test → `auto:test`

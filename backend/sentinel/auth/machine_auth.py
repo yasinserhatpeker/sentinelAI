@@ -1,10 +1,8 @@
-"""Authentication for local demo services, kept separate from human JWT sessions."""
+"""Ingestion keys for monitored systems and Collectors, kept separate from human JWT sessions."""
 
 from __future__ import annotations
 
 import secrets
-import hashlib
-import hmac
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -12,39 +10,15 @@ from rest_framework import authentication, exceptions
 
 
 @dataclass(frozen=True)
-class DemoServicePrincipal:
+class MachinePrincipal:
     """Minimal authenticated identity; it deliberately has no Django permissions.
 
-    ``workspace`` is None for the demo stack's own machine identities.
+    ``workspace`` is None only for the installation's own Collector key.
     """
 
-    name: str = "local-demo-telemetry"
+    name: str
     is_authenticated: bool = True
     workspace: object = None
-
-
-class DemoTelemetryTokenAuthentication(authentication.BaseAuthentication):
-    """Accept a local machine signature derived from the Django secret, never a browser session."""
-
-    header_name = "HTTP_X_TELEMETRY_SIGNATURE"
-
-    @staticmethod
-    def expected_signature() -> str:
-        return hmac.new(
-            settings.SECRET_KEY.encode(), b"sentinelai-local-telemetry-v1", hashlib.sha256
-        ).hexdigest()
-
-    def authenticate(self, request):
-        supplied = request.META.get(self.header_name)
-        if supplied is None:
-            return None
-
-        if not secrets.compare_digest(supplied, self.expected_signature()):
-            raise exceptions.AuthenticationFailed("authentication_failed")
-        return (DemoServicePrincipal(), None)
-
-    def authenticate_header(self, _request) -> str:
-        return "SentinelAI-HMAC"
 
 
 OTLP_COLLECTOR_PRINCIPAL = "otlp-collector"
@@ -78,7 +52,7 @@ def authenticate_workspace_key(token: str):
     now = timezone.now()
     if key.last_used_at is None or (now - key.last_used_at).total_seconds() >= KEY_USE_RECORD_INTERVAL_SECONDS:
         IngestionKey.objects.filter(pk=key.pk).update(last_used_at=now)
-    return DemoServicePrincipal(name=WORKSPACE_KEY_PRINCIPAL, workspace=key.workspace)
+    return MachinePrincipal(name=WORKSPACE_KEY_PRINCIPAL, workspace=key.workspace)
 
 
 class WorkspaceIngestionKeyAuthentication(authentication.BaseAuthentication):
@@ -98,7 +72,7 @@ class WorkspaceIngestionKeyAuthentication(authentication.BaseAuthentication):
 class OtlpIngestKeyAuthentication(authentication.BaseAuthentication):
     """Bearer key for an OpenTelemetry Collector; never a browser session or a JWT.
 
-    A workspace ``snt_`` key is accepted even when the demo collector key is unset.
+    A workspace ``snt_`` key is accepted even when the Collector key is unset.
     """
 
     def authenticate(self, request):
@@ -114,7 +88,7 @@ class OtlpIngestKeyAuthentication(authentication.BaseAuthentication):
             return None
         if not secrets.compare_digest(supplied.strip().encode(), expected.encode()):
             raise exceptions.AuthenticationFailed("authentication_failed")
-        return (DemoServicePrincipal(name=OTLP_COLLECTOR_PRINCIPAL), None)
+        return (MachinePrincipal(name=OTLP_COLLECTOR_PRINCIPAL), None)
 
     def authenticate_header(self, _request) -> str:
         return "Bearer"

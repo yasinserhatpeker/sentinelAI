@@ -7,7 +7,8 @@ genel bakış için kökteki [README](../README.md) dosyasından başlayın.
 
 | Belge | Ne zaman okunur |
 |---|---|
-| [guides/local-dashboard.md](guides/local-dashboard.md) | Yerel dashboard'u, demo servislerini ve arıza denemelerini çalıştırırken |
+| [guides/local-dashboard.md](guides/local-dashboard.md) | Yerel dashboard'u kurarken ve çalıştırırken |
+| [guides/demo-system.md](guides/demo-system.md) | Ayrı depodaki demo sistemini bağlarken ve arıza denemesi çalıştırırken |
 | [guides/connect-services.md](guides/connect-services.md) | Bir projeye servis bağlarken: üç bağlantı yolu, anahtar ve ortam adı |
 | [guides/operator-access.md](guides/operator-access.md) | Son kullanıcı için operatör hesabı açarken |
 | [guides/social-sign-in.md](guides/social-sign-in.md) | Google ve GitHub ile girişi açarken |

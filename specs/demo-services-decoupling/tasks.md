@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-11 11:55
-updated: 2026-12-18 00:07
+updated: 2026-12-29 15:45
 ---
 
 # Tasks — Move the demo microservices out of the product
@@ -42,12 +42,13 @@ Working-order step 2 done on `feature/dashboard-service-map` (stacked on PR 1). 
 
 ## Phase 2 — Demo repository (PR 2 here + the new repository)
 
-- [ ] Create the private repository (user action or approved); split `demo-services/` and `workload/` with history.
-- [ ] Demo repository: `compose.yaml`, `.env.example`, external `sentinel` network, map and target files, README, tests, CI.
-- [ ] Demo services send with `SENTINEL_INGEST_KEY`; remove `DJANGO_SECRET_KEY` from them; remove the HMAC principal here.
-- [ ] Remove `demo-services/` and `workload/` from this repository; product compose defines only the product; `runtime-smoke` checks the product; demo tests leave the backend CI job.
-- [ ] Guard test: no demo service name in product code.
-- [ ] Docs: "Connect your own microservices" guide; demo README; operator notes.
+- [x] Create the private repository `yasinserhatpeker/sentinel-demo-shop` (2026-12-11, one commit; the older history stays here).
+- [x] Demo repository: compose file, `.env.example`, map and target files, README, tests, CI (2026-12-11).
+- [x] Demo repository: `sentinel/fault-scenarios.json` and its README lines are on the branch `feature/fault-scenarios`, with their own pull request (2026-12-29).
+- [x] Demo services send with `SENTINEL_INGEST_KEY`; remove `DJANGO_SECRET_KEY` from them; remove the HMAC principal here.
+- [x] Remove `demo-services/` and `workload/` from this repository; product compose defines only the product; `runtime-smoke` checks the product; demo tests leave the backend CI job.
+- [x] Guard test: no demo service name in product code, compose, `.env.example` or the Collector file.
+- [x] Docs: `connect-services.md` (customer path), `demo-system.md`, README, Collector and workload guides.
 - [ ] Minimal example service configured only through `.env` with a new workspace key (manual check of the customer path).
 
 ## Phase 3 — Verification record
@@ -63,10 +64,24 @@ Working-order step 2 done on `feature/dashboard-service-map` (stacked on PR 1). 
 | `bootstrap_demo` | `auto:test` | `sentinel.tests.workspaces.test_bootstrap_demo`, 2026-12-11 |
 | Dashboard names no monitored system | `auto:test` | `frontend/tests/workspace/no-monitored-system-names.test.ts`; frontend 164 OK, `vue-tsc` clean, 2026-12-11 |
 | Suites (PR 1) | `auto:check` | backend 378 OK; demo-services 15 OK; frontend 166 OK, `vue-tsc` clean, 2026-12-11; CI pending |
+| Shared-secret sign-in refused; project key accepted | `auto:test` | `sentinel.tests.ingestion.test_telemetry_ingestion`, 2026-12-29 |
+| Product names, contains and runs no monitored system | `auto:test` | `sentinel.tests.platform.test_product_independence`, 2026-12-29 |
+| Holdout scenarios read from a file and checked before a run | `auto:test` | `sentinel.tests.faults.test_fault_scenarios`, 2026-12-29 |
+| Product runs alone; no shared secret or network; old signature and wrong key get 401 | `manual:api` | six product containers without the Docker socket; no shop container has `DJANGO_SECRET_KEY` or `JWT_SIGNING_KEY`, 2026-12-29 |
+| Shop sends data with its own key | `manual:api` | five services over OTLP and direct ingestion, all requests 200 or 202, 2026-12-29 |
+| Existing models score the new data without retraining | `manual:api` | Isolation Forest scored the first complete windows, 2026-12-29 |
+| Fault across the two projects, end to end | `manual:api` | `high_latency` on `payments-api`, 12:30 to 12:36 UTC: flagged in both windows by Isolation Forest and the static thresholds, no other service flagged, one incident at 12:44:53 with root `payments-api`, resolved by itself at 13:00, 2026-12-29 |
 
-- [ ] Switch the live stack only after the holdout and frozen evaluation runs.
+Not checked yet: the minimal example service, the dashboard with the split stack (`manual:ui`, the
+user's check), the other seven fault types across the two projects, and CI. After a long stop,
+Median/MAD needs one hour of data before it scores.
+
+The shop's Collector misses about one container CPU and memory reading in ten (Docker stats
+timeouts). The old stack missed 5 to 25 percent in its last full hours, so the split did not cause it.
+
+- [x] Switch the live stack. The user moved it ahead of the last evaluation run on 2026-12-29; the older images (`before-split`), a database backup and the old demo containers are kept for that run.
 - [x] Confirm the commit trailer uses `Spec: demo-services-decoupling`.
 
 2026-12-18: checked again against the current code. Every test named in this record exists and passes. Backend 496 tests OK, frontend 289 tests OK, `vue-tsc --noEmit` exit 0.
 
-**Still open:** phase 2, the move of the demo services to their own repository, was not started.
+2026-12-29: phase 2 code is done on `feature/remove-demo-services`. **Still open:** the live checks listed above.

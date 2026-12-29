@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-11 11:55
-updated: 2026-12-18 00:07
+updated: 2026-12-29 15:14
 ---
 
 # Design — Move the demo microservices out of the product
@@ -134,6 +134,11 @@ No code, file or folder leaves the customer.
 | 2026-12-11 | Draft opened at the user's request: the product should not depend on the demo codebase | A second microservice system must connect without code changes |
 | 2026-12-11 | SentinelAI never receives customer code, files or folders; only reduced telemetry is stored, and every stored field is inventoried | User requirement (security): no code access, no sensitive data beyond what the service needs |
 | 2026-12-11 | Demo goes to its own git repository; it connects with a demo workspace key in its `.env` | User decision: a customer connects with a key and never shares code; the demo must use the same path and keep feeding training |
+| 2026-12-22 | Demo services leave the product before any other AI SRE work | User decision: the shop must connect like any customer |
+| 2026-12-29 | The code split no longer waits for the last evaluation run; only the live switch does | User request: the final source delivery must not hold the demo services. Run 5 can still use the older checkout and its images |
+| 2026-12-29 | Holdout scenarios come from the shop's `fault-scenarios.json`; `verify_fault_experiments` is removed instead of moved | It needed SentinelAI's database and the old shared Redis, so it cannot run in the shop; the holdout covers the same eight faults |
+| 2026-12-29 | The projects meet over `host.docker.internal` and published ports, not an external `sentinel` network | The shop was built that way on 2026-12-11. The API accepts that host name only for a local installation; before this it answered 400 |
+| 2026-12-29 | The product's Collector no longer reads container metrics or the Docker socket | It selected containers by demo service name; the shop's own Collector sends them |
 | 2026-12-11 | The workload runner restarts after each bounded run (`restart: unless-stopped`) | Demo traffic stopped when a run ended, so every service showed "Veri gelmiyor" |
 
 ## Rules consulted

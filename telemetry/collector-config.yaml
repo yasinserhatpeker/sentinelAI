@@ -1,8 +1,9 @@
 # Local OpenTelemetry Collector (spec otlp-ingestion).
 #
 # Services in any language send OTLP here (gRPC 4317 or HTTP 4318, protobuf or JSON).
-# The Collector forwards spans and allowlisted container metrics to SentinelAI over
-# OTLP/HTTP + protobuf. SentinelAI's own spans and metrics stay local (debug only).
+# The Collector forwards spans to SentinelAI over OTLP/HTTP + protobuf. SentinelAI's own
+# spans, and all metrics, stay local (debug only). A monitored system that reports container
+# CPU and memory runs its own Collector (see README.md); this one names no monitored service.
 
 receivers:
   otlp:
@@ -12,16 +13,6 @@ receivers:
       http:
         endpoint: 0.0.0.0:4318
 
-  # CPU and memory per container, the same for every language. Local only: reads the
-  # Docker socket, mounted read-only in docker-compose.yml.
-  docker_stats:
-    endpoint: unix:///var/run/docker.sock
-    api_version: "1.44"
-    collection_interval: 30s
-    timeout: 25s
-    container_labels_to_metric_labels:
-      com.docker.compose.service: compose.service
-
 processors:
   # SentinelAI's own telemetry must not be ingested as a monitored service.
   filter/self:
@@ -29,22 +20,6 @@ processors:
     traces:
       span:
         - 'IsMatch(resource.attributes["service.name"], "^sentinel-")'
-
-  # Container metrics are forwarded only for services that report over OTLP. Services
-  # still on the direct sender report CPU and memory themselves (one source per value).
-  filter/containers:
-    error_mode: ignore
-    metrics:
-      metric:
-        - 'name != "container.cpu.utilization" and name != "container.memory.usage.total"'
-        - 'not IsMatch(resource.attributes["compose.service"], "^(orders-api|payments-api|inventory-api|notifications-api|reporting-worker)$")'
-
-  transform/containers:
-    error_mode: ignore
-    metric_statements:
-      - context: resource
-        statements:
-          - set(attributes["service.name"], attributes["compose.service"])
 
   resource/environment:
     attributes:
@@ -94,10 +69,6 @@ service:
     traces/local:
       receivers: [otlp]
       exporters: [debug]
-    metrics/containers:
-      receivers: [docker_stats]
-      processors: [filter/containers, transform/containers, resource/environment, batch]
-      exporters: [otlphttp/sentinel]
     metrics/local:
       receivers: [otlp]
       exporters: [debug]

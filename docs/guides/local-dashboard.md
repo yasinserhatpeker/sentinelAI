@@ -30,7 +30,7 @@ address stops the API. With an `https` address:
 - Port 8000 must not be reachable from outside, or a client could send that header directly. The
   local Compose file publishes it, so do not expose this machine's port 8000.
 - Sending `http` visitors to `https` and HSTS belong to the proxy. Django does not redirect, because
-  the collector and the demo services call the API over `http://api:8000`.
+  the Collector and local systems call the API over plain HTTP.
 
 The API still runs Django's development server. A production server for the API and the dashboard is
 not part of this setup.
@@ -68,74 +68,29 @@ To check a setup, sign up six times from one browser while adding a different
 
 1. Copy `.env.example` to `.env` and set local-only values.
 2. Run `docker compose up --build`.
-3. Send real requests to the demo microservices. The dashboard shows only telemetry emitted from those requests and from completed background jobs.
+3. Connect a system: your own ([connect-services.md](connect-services.md)) or the demo shop
+   ([demo-system.md](demo-system.md)). The dashboard shows only telemetry that a connected system sends.
 4. Run `docker compose exec api python manage.py createsuperuser` and follow the interactive
    prompts. The super-admin's email and password are never placed in `.env` or source control.
 5. Open the dashboard, sign in with that account, select the local service and select a time
    range containing the collected data.
 
-Traffic comes from real domain requests. The bounded workload runner sends them through the
-order workflow:
+The browser never posts metric values: connected systems are the only telemetry producers. UUID
+event identities make telemetry delivery idempotent, and minute aggregation is an idempotent upsert.
 
-```sh
-docker compose --profile workload up -d --build workload-runner
-```
+**Queue depth** is the number of waiting messages; **oldest-message age** is how long the oldest
+waiting message has existed; **enqueue/dequeue rate** show how quickly work enters and leaves a
+queue. A depth of `0` means the workers had drained the queue at the measurement.
 
-Each run lasts `WORKLOAD_DURATION_SECONDS` (8 hours by default, at most 12) and then the runner
-starts the next one, so traffic does not stop on its own. Stop it with
-`docker compose --profile workload stop workload-runner`.
+## Fault experiments
 
-Every created record schedules its service's own background job. The browser never posts metric
-values: request middleware, ORM timing and Celery workers remain the only telemetry producers.
-
-The local Compose stack exposes five real demo services: `orders-api`,
-`inventory-api`, `payments-api`, `reporting-worker` and `notifications-api`. Each owns a Django
-project and PostgreSQL database. UUID event identities make telemetry delivery idempotent, and
-minute aggregation is an idempotent upsert.
-
-## Live demo services and fault injection
-
-After `.env` contains `DJANGO_SECRET_KEY`, `docker compose up --build`
-also starts five independently built services. They publish bounded technical telemetry derived
-from real HTTP requests, ORM queries and Celery jobs; the dashboard sees it through the core
-aggregate API. The service roles are:
-
-- `orders-api` — creates order records at `/v1/orders/`; `orders-worker` processes them.
-- `inventory-api` — creates stock records at `/v1/stock/`; `inventory-worker` reconciles them.
-- `payments-api` — creates authorization records at `/v1/authorizations/`; `payments-worker`
-  settles them.
-- `reporting-worker` — creates report jobs at `/v1/reports/`, completed by `reporting-celery`.
-- `notifications-api` — creates notification records at `/v1/notifications/`;
-  `notifications-worker` delivers them.
-
-Every service owns a named Redis-backed Celery queue. Creation produces a real enqueue event;
-the worker produces a dequeue event after it completes domain work. Queue depth is read from Redis
-at the measurement point, so a value of `0` means the real worker has already drained the queue,
-not that a synthetic value was chosen. **Queue depth** is the number of waiting messages;
-**oldest-message age** is how long the oldest waiting message has existed; **enqueue/dequeue rate**
-show how quickly work enters/leaves a queue.
-
-## Order dependency workflow
-
-Creating an order enqueues `orders-worker`, which calls `payments-api`, `inventory-api`,
-`notifications-api` and `reporting-worker` in that order over the private Compose network. Every
-call carries one generated correlation ID as bounded telemetry context. Retry reuses the
-order-reference-keyed downstream records instead of creating duplicates.
-
-Fault injection is controlled by the authenticated super-admin UI/API and signed internal
-service endpoint. The recommended reproducible smoke command is:
-
-```bash
-docker compose exec api python manage.py verify_fault_experiments --duration 15 --queue-jobs 30
-```
-
-Available scenarios are `high_latency`, `error_burst`, `database_slowdown` and
-`queue_backlog`. Duration/severity are bounded, requests are HMAC-signed, conflicting runs are
-rejected. Fault süresi bittiğinde iki dakikalık bounded recovery başlar. Watchdog normal akışta
-recovery'yi tamamlar; API okumaları ve yeni deney başlatma işlemi de süresi geçmiş kayıtları uzlaştırır.
-Only the named local service changes; this lets the dashboard demonstrate isolation rather than a system-wide
-artificial outage. See [anomaly-detection-fault-experiments.md](../detection/anomaly-detection-and-faults.md)
-for the feature, detector, ground-truth and evaluation contracts.
+Fault experiments run only in the demo project, only against services that the demo system
+declares, and only by a superuser. Duration and severity are bounded, requests are signed and
+conflicting runs are refused. After a fault ends, a two-minute recovery starts; the watchdog
+completes it, and API reads or a new experiment also close expired records. See
+[demo-system.md](demo-system.md) for the setup and
+[anomaly-detection-and-faults.md](../detection/anomaly-detection-and-faults.md) for the feature,
+detector, ground-truth and evaluation contracts.
 
 ## Read contract
 

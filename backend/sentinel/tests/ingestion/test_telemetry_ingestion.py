@@ -1,6 +1,9 @@
+import hashlib
+import hmac
 from datetime import timedelta
 from uuid import uuid4
 
+from django.conf import settings
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -8,7 +11,7 @@ from rest_framework.test import APIClient
 
 from sentinel.models import TelemetryAggregate, TelemetryEvent
 from sentinel.telemetry_pipeline import aggregate_minute, purge_expired_events
-from sentinel.tests.helpers import bearer_token, create_superuser
+from sentinel.tests.helpers import bearer_token, create_superuser, demo_key_headers
 
 
 @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
@@ -77,26 +80,24 @@ class TelemetryIngestionTests(TestCase):
         self.assertEqual(unauthorized_response.data, {"error": {"code": "authentication_required"}})
         self.assertEqual(TelemetryEvent.objects.count(), 0)
 
-    @override_settings(SECRET_KEY="test-django-secret")
-    def test_local_machine_signature_can_ingest_without_a_browser_jwt(self) -> None:
-        from sentinel.auth.machine_auth import DemoTelemetryTokenAuthentication
-
-        accepted = self.client.post(
-            "/api/telemetry/v1/",
-            self.payload(),
-            format="json",
-            HTTP_X_TELEMETRY_SIGNATURE=DemoTelemetryTokenAuthentication.expected_signature(),
-        )
-        denied = self.client.post(
-            "/api/telemetry/v1/",
-            self.payload(),
-            format="json",
-            HTTP_X_TELEMETRY_SIGNATURE="wrong-signature",
-        )
+    def test_a_project_key_can_ingest_without_a_browser_jwt(self) -> None:
+        url = "/api/telemetry/v1/"
+        accepted = self.client.post(url, self.payload(), format="json", **demo_key_headers())
+        denied = self.client.post(url, self.payload(), format="json", HTTP_AUTHORIZATION="Bearer snt_unknown_key")
 
         self.assertEqual(accepted.status_code, 202)
         self.assertEqual(denied.status_code, 401)
         self.assertEqual(denied.data, {"error": {"code": "authentication_failed"}})
+
+    def test_a_signature_derived_from_the_django_secret_is_refused(self) -> None:
+        """No monitored system may share a secret with SentinelAI's own configuration."""
+
+        signature = hmac.new(settings.SECRET_KEY.encode(), b"sentinelai-local-telemetry-v1", hashlib.sha256).hexdigest()
+        for path in ("/api/telemetry/v1/", "/api/technical-evidence/v1/", "/api/deployments/v1/"):
+            with self.subTest(path=path):
+                response = self.client.post(path, self.payload(), format="json", HTTP_X_TELEMETRY_SIGNATURE=signature)
+                self.assertEqual(response.status_code, 401)
+        self.assertEqual(TelemetryEvent.objects.count(), 0)
 
     def test_aggregation_is_deterministic_and_safe_to_retry(self) -> None:
         window = self.observed_at.replace(second=0, microsecond=0)

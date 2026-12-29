@@ -57,6 +57,15 @@ DEMO_FAULT_SCENARIOS = [
 ]
 
 
+def demo_key_headers():
+    """The header a monitored system sends: a workspace ingestion key, here the demo project's."""
+
+    from sentinel.models import IngestionKey
+    from sentinel.workspaces.scope import demo_workspace
+
+    return {"HTTP_AUTHORIZATION": f"Bearer {IngestionKey.issue(demo_workspace())[1]}"}
+
+
 def seed_demo_fault_targets():
     from sentinel.faults.targets import replace_fault_targets
     from sentinel.workspaces.scope import demo_workspace

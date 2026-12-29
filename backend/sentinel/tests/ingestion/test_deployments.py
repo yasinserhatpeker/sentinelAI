@@ -12,10 +12,9 @@ from rest_framework.test import APIClient
 
 from sentinel.incidents.analysis import build_incident_context, call_external_llm
 from sentinel.incidents.correlation import correlate_window
-from sentinel.auth.machine_auth import DemoTelemetryTokenAuthentication
 from sentinel.models import DeploymentEvent, DetectionDecision, Incident, TelemetryFeature, Workspace, WorkspaceMembership
 from sentinel.telemetry_pipeline.storage import purge_expired_events
-from sentinel.tests.helpers import bearer_token, seed_demo_service_map
+from sentinel.tests.helpers import bearer_token, demo_key_headers, seed_demo_service_map
 from sentinel.tests.workspaces.test_workspaces import LOCMEM, make_member
 from sentinel.workspaces.scope import use_workspace
 
@@ -38,10 +37,10 @@ class DeploymentIngestTests(TestCase):
     def setUp(self):
         cache.clear()
         self.client = APIClient()
+        self.key = demo_key_headers()
 
     def machine(self, body):
-        return self.client.post(URL, body, format="json",
-                                HTTP_X_TELEMETRY_SIGNATURE=DemoTelemetryTokenAuthentication.expected_signature())
+        return self.client.post(URL, body, format="json", **self.key)
 
     def test_demo_release_is_stored_once_and_repeats_are_duplicates(self):
         body = batch(release(commit="ABCDEF1", description="Ödeme\nsürümü  "))

@@ -17,8 +17,7 @@ instead of in sub-folders. Run any of them with `python manage.py <name> --help`
 
 | Command | Purpose |
 |---|---|
-| `run_full_fault_holdout` | Run each of the eight local fault types on real demo traffic; never activates a model |
-| `verify_fault_experiments` | Run eight distinct local-only fault experiments |
+| `run_full_fault_holdout` | Run each scenario of the demo system's own file on real traffic; never activates a model |
 | `finalize_fault_evaluations` | Aggregate completed windows, score detectors and evaluate recent fault ground truth |
 
 ## Model and detector reports

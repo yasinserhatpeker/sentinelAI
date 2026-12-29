@@ -44,6 +44,19 @@ DEMO_FAULT_TARGETS = [
 ]
 
 
+# The demo stack's declared holdout scenarios, as its own repository ships them.
+DEMO_FAULT_SCENARIOS = [
+    {"name": "high_latency", "fault_type": "high_latency", "service": "payments-api", "url": "http://payments-api:8080/v1/authorizations/", "parameters": {"delay_ms": 500}},
+    {"name": "error_burst", "fault_type": "error_burst", "service": "notifications-api", "url": "http://notifications-api:8080/v1/notifications/", "parameters": {"error_probability": 1.0}},
+    {"name": "database_slowdown", "fault_type": "database_slowdown", "service": "inventory-api", "url": "http://inventory-api:8080/v1/stock/", "parameters": {"delay_ms": 400}},
+    {"name": "queue_backlog", "fault_type": "queue_backlog", "service": "reporting-worker", "url": "http://reporting-worker:8080/v1/reports/", "parameters": {"delay_ms": 5000}},
+    {"name": "cpu_spike", "fault_type": "cpu_spike", "service": "orders-api", "url": "http://orders-api:8080/v1/orders/", "parameters": {"burn_ms": 400}},
+    {"name": "database_load", "fault_type": "database_load", "service": "inventory-api", "url": "http://inventory-api:8080/v1/stock/", "parameters": {"query_count": 50}},
+    {"name": "memory_pressure", "fault_type": "memory_pressure", "service": "payments-api", "url": "http://payments-api:8080/v1/authorizations/", "parameters": {"memory_mb": 32}},
+    {"name": "task_failure", "fault_type": "task_failure", "service": "reporting-worker", "url": "http://reporting-worker:8080/v1/reports/", "parameters": {"error_probability": 1.0}},
+]
+
+
 def seed_demo_fault_targets():
     from sentinel.faults.targets import replace_fault_targets
     from sentinel.workspaces.scope import demo_workspace

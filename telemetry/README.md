@@ -1,14 +1,17 @@
 # Connecting a service to SentinelAI
 
 SentinelAI never needs a service's source code or repository. It reads what the service
-does while it runs. Any service, in any language, reports through OpenTelemetry to the
-Collector in this folder, and the Collector forwards it to SentinelAI.
+does while it runs. Any service, in any language, reports through OpenTelemetry.
+
+A system normally connects with its **own project key**, directly or through its own Collector:
+see [connect-services.md](../docs/guides/connect-services.md). The Collector in this folder is
+a shortcut for trying things on one machine. It holds the installation's key, so its data goes
+to the demo project.
 
 ```text
 service (any language)
-  ├─ spans: auto-instrumentation │ eBPF │ proxy/ingress ── OTLP ──┐
-  └─ container CPU and memory: Docker ── docker_stats ──────────────┤
-                                                                     ▼
+  └─ spans: auto-instrumentation │ eBPF │ proxy/ingress ── OTLP ──┐
+                                                                   ▼
    Collector (telemetry/collector-config.yaml) ── OTLP/HTTP + protobuf ──▶ SentinelAI /api/otlp
 ```
 
@@ -32,7 +35,7 @@ Every option below uses the standard OpenTelemetry settings:
 
 | Variable | Value |
 |---|---|
-| `OTEL_SERVICE_NAME` | lowercase service name, e.g. `payments-api` |
+| `OTEL_SERVICE_NAME` | lowercase service name, e.g. `billing` |
 | `OTEL_RESOURCE_ATTRIBUTES` | `deployment.environment.name=local,service.version=<release>` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://otel-collector:4318` (HTTP) or `http://otel-collector:4317` (gRPC) |
 
@@ -60,11 +63,9 @@ Only the start command or the environment changes.
 On Kubernetes the OpenTelemetry Operator does the same with one pod annotation, for
 example `instrumentation.opentelemetry.io/inject-java: "true"`.
 
-All demo APIs in `docker-compose.yml` (`orders-api`, `payments-api`, `inventory-api`,
-`notifications-api`, `reporting-worker`) are the local example: they run under
-`opentelemetry-instrument` (anchor `x-otel-auto-instrumentation`) and send no request
-data through SentinelAI code. Their Celery workers still report queue depth directly,
-because OTLP has no standard queue-depth signal.
+Queue depth has no standard OpenTelemetry signal. A service that wants queue measurements
+sends them to `/api/telemetry/v1/` with the same project key
+([envelope.md](../docs/telemetry/envelope.md)).
 
 ### Option B: eBPF (Linux, any language)
 
@@ -87,25 +88,21 @@ gives request count, errors and latency for any backend.
 | Request count, error rate, p95 latency | yes | yes | yes |
 | Trace ids for incident evidence | yes | yes | yes, per proxy hop |
 | Database query duration | yes, where the library is instrumented | partly | no |
-| CPU and memory | from the Collector (container stats) | same | same |
+| CPU and memory | from the system's own Collector (container stats) | same | same |
 
 Detection works without database query duration; that feature is simply not used for
 the service.
 
 ## 4. CPU and memory
 
-The Collector reads CPU and memory per container from Docker (`docker_stats`). This is
-the same for every language. It is forwarded only for the services listed in
-`filter/containers` in `collector-config.yaml`; add a service there when it moves to
-OTLP. Services still on the direct sender report CPU and memory themselves.
+SentinelAI accepts `container.cpu.utilization` and `container.memory.usage.total` on
+`/api/otlp/v1/metrics`. The monitored system's own Collector reads them, for example with the
+`docker_stats` receiver, and sends them with the system's project key. SentinelAI's Collector
+does not read them: it has no access to the Docker socket and knows no service by name.
 
-Compose mounts the whole `telemetry/` folder, not the single config file. A file mount
-keeps serving the old copy after an editor replaces the file, which once left four
-services without CPU and memory. Restart the Collector after any config change:
-`docker compose restart otel-collector`.
-
-The Collector needs read-only access to the Docker socket for this. That is a local
-Compose setting only.
+Compose mounts the whole `telemetry/` folder, not the single config file, because a file mount
+keeps serving the old copy after an editor replaces the file. Restart the Collector after any
+config change: `docker compose restart otel-collector`.
 
 ## What SentinelAI stores
 

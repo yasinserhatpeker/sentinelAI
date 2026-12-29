@@ -88,11 +88,11 @@ Dört allowlisted senaryo vardır:
 
 Koruma kuralları:
 
-- Yalnızca `environment=local` ve beş allowlisted demo service kabul edilir.
+- Yalnızca `environment=local` ve demo projesinin bildirdiği servisler kabul edilir.
 - Mutation API'leri yalnızca aktif Django super-admin JWT ile çalışır.
 - Süre 15–600 saniye; delay en fazla 5000 ms; error probability 0.05–1.0 aralığındadır.
 - Core API ile demo service control endpoint'i HMAC-SHA256 imzalı payload ve 30 saniyelik timestamp
-  penceresi kullanır. İmza `DJANGO_SECRET_KEY` üzerinden türetilir; ayrı bir ingestion token gerekmez.
+  penceresi kullanır. İmza `SENTINEL_FAULT_CONTROL_SECRET` ile atılır; `DJANGO_SECRET_KEY` hiçbir dış sistemle paylaşılmaz.
 - Aynı service üzerinde çakışan experiment reddedilir.
 - Stop idempotent'tir. Watchdog expiry veya restart sonrasında fault state temizlenir.
 - Her experiment actor, seed, bounded parameter, lifecycle timestamp ve failure reason ile audit edilir.
@@ -140,20 +140,20 @@ Stack ve super-admin hazırken:
 
 ```bash
 docker compose up -d --build
-docker compose exec api python manage.py verify_fault_experiments --duration 15 --queue-jobs 30
+docker compose exec -T api python manage.py run_full_fault_holdout --scenarios - < fault-scenarios.json
 # Fault'un bulunduğu beş dakikalık pencere tamamlandıktan sonra:
 docker compose exec api python manage.py finalize_fault_evaluations --lookback-minutes 30
 ```
 
-Komut gerçek demo service endpoint'lerine istek gönderir, her fault'u signed control ile başlatır,
-ölçer, durdurur ve ground-truth window sayısını JSON olarak yazar. Active veya recovering başka
+Senaryo dosyası demo sisteminin deposundadır. Komut her fault'u signed control ile başlatır, altı dakika
+açık tutar, durdurur ve ground-truth window sayısını JSON olarak yazar. Active veya recovering başka
 experiment varsa güvenlik nedeniyle başlamaz. Recovery süresi iki dakikadır; Celery watchdog bu durumu
 tamamlar, ayrıca liste/özet okuması ve yeni deney başlatma işlemi süresi geçmiş kayıtları kendiliğinden
 uzlaştırır. Böylece worker kapalıyken kalan eski bir `recovering` kaydı yeni deneyi süresiz engellemez.
 Finalizer yalnızca tamamlanmış minute/feature window'larını aggregate eder, baseline decision'ları
 idempotent biçimde üretir, ground truth ile eşleştirir ve LSTM-ready sequence journal'ı günceller.
 
-17.11.2026 local smoke kanıtı:
+17.11.2026 local smoke kanıtı (o tarihteki, sonradan kaldırılan `verify_fault_experiments` komutuyla):
 
 | Scenario | Baseline | Fault gözlemi | Ground truth |
 | --- | --- | --- | --- |
@@ -188,7 +188,6 @@ fault için ayrı beş dakikalık pencerelerde tekrarlı run üretmelidir.
 
 ```bash
 docker compose run --rm api python manage.py test sentinel.tests
-PYTHONPATH=demo-services python3 -m unittest common.test_fault
 docker compose run --rm frontend npm test -- --run
 docker compose run --rm frontend npm run build
 docker compose config --quiet
@@ -198,26 +197,7 @@ git diff --check
 Migration notu: repository policy nedeniyle model değişiklikleri için migration dosyası agent tarafından
 üretilip commit edilmez. Disposable local Docker başlangıcı gerekli migration state'ini üretir ve uygular.
 
-## Connecting the demo system (service map, fault targets)
+## Connecting the demo system
 
-SentinelAI keeps no list of the demo services. The demo system declares them in two files
-that it ships: `service-map.json` (services, descriptions, which service calls which) and
-`fault-targets.json` (control URL and allowed faults per service). Model features, incident
-correlation and the analysis context read the map. Fault experiments may target only the
-declared services.
-
-1. Put a secret of at least 32 characters in `.env` as `SENTINEL_FAULT_CONTROL_SECRET`. The
-   demo services receive the same value as `FAULT_CONTROL_SECRET` and accept only requests
-   signed with it. Without it, fault experiments stay disabled.
-2. Load the files into the demo project:
-
-   ```bash
-   docker compose exec -T api python manage.py bootstrap_demo --service-map /dev/stdin < demo-services/service-map.json
-   docker compose exec -T api python manage.py bootstrap_demo --fault-targets /dev/stdin < demo-services/fault-targets.json
-   ```
-
-3. When the demo moves to its own repository it sends telemetry with a demo project key:
-   `bootstrap_demo --issue-key` prints it once, for the demo's own `.env`.
-
-Each load replaces the previous map or targets and writes an audit entry. A project's map can
-also be read and replaced with `GET`/`PUT /api/workspaces/v1/service-map/` (owners and admins).
+The demo system declares its services, fault targets and holdout scenarios in its own files. See
+[demo-system.md](../guides/demo-system.md).

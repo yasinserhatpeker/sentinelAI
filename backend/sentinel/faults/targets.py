@@ -25,7 +25,7 @@ class FaultTargetInvalid(ValueError):
     """The declared targets break a rule; the message is a stable error code."""
 
 
-def _local(host: str) -> bool:
+def is_local_host(host: str) -> bool:
     if host in LOCAL_HOSTS or "." not in host:  # a Docker Compose service name
         return True
     try:
@@ -48,7 +48,7 @@ def validate_targets(entries) -> list[dict]:
         parts = urlsplit(url) if isinstance(url, str) else None
         if parts is None or parts.scheme not in ("http", "https") or not parts.hostname or parts.query or parts.fragment or len(url) > 200:
             raise FaultTargetInvalid("fault_target_url_invalid")
-        if not settings.FAULT_TARGET_ALLOW_REMOTE and not _local(parts.hostname):
+        if not settings.FAULT_TARGET_ALLOW_REMOTE and not is_local_host(parts.hostname):
             raise FaultTargetInvalid("fault_target_url_not_local")
         if not isinstance(types, list) or not types or any(item not in known_types for item in types) or len(set(types)) != len(types):
             raise FaultTargetInvalid("fault_target_types_invalid")

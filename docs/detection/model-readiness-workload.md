@@ -4,6 +4,10 @@ Bu doküman, SentinelAI'ın Isolation Forest ve offline LSTM prototype için ger
 veriyi yapay timestamp veya doğrudan telemetry kaydı üretmeden nasıl topladığını
 açıklar.
 
+Demo servisleri ve `workload-runner` ayrı bir depodadır (`sentinel-demo-shop`). Aşağıdaki
+workload komutları o deponun klasöründe çalıştırılır; bağlantı için
+[demo-system.md](../guides/demo-system.md) belgesine bakın.
+
 ## Temel ilke
 
 `workload-runner`, yalnızca demo service'lerin gerçek business HTTP endpoint'lerini
@@ -31,7 +35,7 @@ error propagation ve queue davranışı da gözlemlenir.
 
 ## Workload'u başlatma
 
-Ana stack çalışırken bounded workload profile'ını başlatın:
+SentinelAI ve demo sistemi çalışırken bounded workload profile'ını başlatın:
 
 ```bash
 docker compose --profile workload up -d --build workload-runner
@@ -141,7 +145,6 @@ olarak aktive etmez.
 ## Doğrulama
 
 ```bash
-PYTHONPATH=workload python3 -m unittest workload/test_runner.py
 docker compose run --rm --build api python manage.py test sentinel.tests.detection.test_model_readiness sentinel.tests.incidents.test_analysis_api
 docker compose run --rm frontend npm test -- --run
 docker compose run --rm frontend npm run build

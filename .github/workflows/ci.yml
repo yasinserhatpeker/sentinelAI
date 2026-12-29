@@ -45,10 +45,6 @@ jobs:
           set +a
           python manage.py test sentinel --settings=config.test_settings
 
-      - name: Run demo service tests
-        working-directory: demo-services
-        run: python -m unittest common.test_fault common.test_telemetry
-
   frontend:
     name: frontend
     runs-on: ubuntu-latest

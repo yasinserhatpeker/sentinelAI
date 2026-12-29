@@ -15,7 +15,6 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from ..auth.machine_auth import (
-    DemoTelemetryTokenAuthentication,
     OtlpIngestKeyAuthentication,
     WorkspaceIngestionKeyAuthentication,
 )
@@ -49,8 +48,8 @@ logger = logging.getLogger(__name__)
 
 
 class TelemetryIngestView(APIView):
-    # Browser users retain JWT access; local demo containers use a secret-derived signature.
-    authentication_classes = [WorkspaceIngestionKeyAuthentication, DemoTelemetryTokenAuthentication, JWTAuthentication]
+    # Monitored systems send a workspace key; developers may also use their JWT.
+    authentication_classes = [WorkspaceIngestionKeyAuthentication, JWTAuthentication]
     permission_classes = [IsDeveloperOrMachine]
 
     def post(self, request):
@@ -187,7 +186,7 @@ class IngestPingView(APIView):
 
 
 class TechnicalEvidenceIngestView(APIView):
-    authentication_classes = [WorkspaceIngestionKeyAuthentication, DemoTelemetryTokenAuthentication, JWTAuthentication]
+    authentication_classes = [WorkspaceIngestionKeyAuthentication, JWTAuthentication]
     permission_classes = [IsDeveloperOrMachine]
 
     def post(self, request):
@@ -205,7 +204,7 @@ class TechnicalEvidenceIngestView(APIView):
 class DeploymentIngestView(APIView):
     """``deployment.v1``: one to ten service releases, stored in the caller's workspace."""
 
-    authentication_classes = [WorkspaceIngestionKeyAuthentication, DemoTelemetryTokenAuthentication, JWTAuthentication]
+    authentication_classes = [WorkspaceIngestionKeyAuthentication, JWTAuthentication]
     permission_classes = [IsDeveloperOrMachine]
 
     def post(self, request):

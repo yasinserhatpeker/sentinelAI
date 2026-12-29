@@ -1,10 +1,9 @@
 # Telemetry envelope v1
 
-SentinelAI accepts local metric events measured by the demo services through `POST /api/telemetry/v1/`. Browser
-administrators use their short-lived `Authorization: Bearer <access-jwt>` token. The five local
-demo containers instead send an `X-Telemetry-Signature` HMAC derived from the existing
-`DJANGO_SECRET_KEY`. The raw secret is never sent to Vue, returned by an endpoint or logged.
-This is a local development ingestion boundary, not a public production endpoint.
+SentinelAI accepts metric events measured by a monitored system through `POST /api/telemetry/v1/`.
+The system sends its project key as `Authorization: Bearer snt_…`; the key decides which project
+the data belongs to. Developers may also use their short-lived access JWT. No monitored system
+holds a secret from SentinelAI's own configuration.
 
 ## Envelope
 
@@ -18,12 +17,12 @@ This is a local development ingestion boundary, not a public production endpoint
       "metric": {"name": "http.server.duration", "value": 42.3, "unit": "ms"},
       "context": {
         "environment": "local",
-        "service": "orders-api",
+        "service": "billing",
         "instance": "api-1",
         "deployment_id": "demo-1",
         "trace_id": "0123456789abcdef"
       },
-      "dimensions": {"route": "orders.create", "status_class": "2xx"}
+      "dimensions": {"route": "invoices.create", "status_class": "2xx"}
     }
   ]
 }

@@ -17,11 +17,13 @@ points to the most likely cause and tells your team.
 - **Notify.** The dashboard inbox, Slack and Microsoft Teams hear when an incident opens,
   gets worse or is resolved.
 
-The repository runs as a complete local stack in Docker, including five demo services
-that produce real traffic and a controlled fault injection lab.
+The repository contains only SentinelAI and runs locally in Docker. It names, contains and
+builds no monitored system: every system, the demo shop included, connects from outside with
+a project key. The demo shop has its own repository, [sentinel-demo-shop](https://github.com/yasinserhatpeker/sentinel-demo-shop)
+(private).
 
 > **Scope:** this repository is for local development and demonstration. It contains no
-> production deployment. Fault injection only targets allowlisted local demo services.
+> production deployment. Fault injection only targets services that the demo project declares.
 
 ## Contents
 
@@ -65,7 +67,7 @@ that produce real traffic and a controlled fault injection lab.
   [SSO](docs/guides/sso.md).
 - **Release events.** `deployment.v1` records when a service version went live, so
   incidents can show releases that happened just before them.
-- **Fault lab.** Eight fault types can be injected into the demo services under real
+- **Fault lab.** Eight fault types can be injected into a connected demo system under real
   traffic to measure detection quality against ground truth.
 - **Bilingual dashboard.** Turkish (default) and English, with light and dark themes.
 
@@ -79,13 +81,14 @@ that produce real traffic and a controlled fault injection lab.
             PostgreSQL              Redis + Celery worker + Celery Beat
    raw event → minute aggregate → features.v2 → detection → incident → suggestion
                  ▲
-       OpenTelemetry Collector (4317 gRPC / 4318 HTTP)
-                 ▲
-   orders-api → payments-api → inventory-api → notifications-api → reporting-worker
+     OTLP over HTTP, with a project key (snt_…)
+                 │
+- - - - - - - - -│- - - - - - - - - - - - - - - - - - - - outside this repository
+   a monitored system: its services, directly or through its own Collector
 ```
 
-The demo services send telemetry over OTLP to the Collector, which forwards it to the
-authenticated `/api/otlp/` endpoints. Celery Beat builds minute aggregates every minute.
+A monitored system sends telemetry to the authenticated `/api/otlp/` endpoints. The key
+decides which project the data belongs to. Celery Beat builds minute aggregates every minute.
 Every five minutes it builds feature windows, scores them and deletes raw events that
 have passed the retention period.
 
@@ -95,10 +98,10 @@ have passed the retention period.
 |---|---|
 | `backend/` | Django project (`config/`) and the `sentinel` application |
 | `backend/sentinel/` (root) | Django and Celery entry points: `apps.py`, `urls.py`, `tasks.py` |
-| `backend/sentinel/views/` | API endpoints by area: `auth`, `ingestion`, `telemetry`, `overview`, `incidents`, `detection`, `faults`, `workspaces`, `orders`, `health` |
+| `backend/sentinel/views/` | API endpoints by area: `auth`, `ingestion`, `telemetry`, `overview`, `incidents`, `detection`, `faults`, `workspaces`, `health` |
 | `backend/sentinel/serializers/` | Request validation and response shapes, one module per API area (same names as `views/`) |
-| `backend/sentinel/models/` | Data models: `telemetry`, `detection`, `incidents`, `experiments`, `workspaces`, `orders` |
-| `backend/sentinel/auth/` | Dashboard roles, login backend, machine principals for services and the Collector |
+| `backend/sentinel/models/` | Data models: `telemetry`, `detection`, `incidents`, `experiments`, `workspaces` |
+| `backend/sentinel/auth/` | Dashboard roles, login backend, ingestion keys for monitored systems and the Collector |
 | `backend/sentinel/workspaces/` | Tenant scope, request workspace resolution, service registry |
 | `backend/sentinel/ingestion/` | OTLP decoding into the `telemetry.v1` contract |
 | `backend/sentinel/telemetry_pipeline/` | Raw event storage, minute aggregates, feature windows, data quality, recovery |
@@ -117,9 +120,7 @@ have passed the retention period.
 | `frontend/src/onboarding/` | Home greeting, home copy and the guided tour |
 | `frontend/tests/` | Vitest tests, in the same folders as the `src/` code they cover |
 | `frontend/src/i18n/` | Turkish and English copy and the language switch |
-| `demo-services/` | Five independent Django demo services and their workers |
 | `telemetry/` | OpenTelemetry Collector configuration |
-| `workload/` | Workload runner that sends real order traffic |
 | `docs/` | Guides and dated reports, starting at [docs/README.md](docs/README.md) |
 | `specs/` | Requirements, design decisions and task lists, with finished work in `specs/archive/` |
 
@@ -172,7 +173,8 @@ openssl rand -hex 32
 |---|---|---|
 | `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY` | Yes | Django and token signing |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Yes | Main database |
-| `SENTINEL_OTLP_INGEST_KEY` | For the demo stack | Lets the local Collector send demo telemetry. When empty, the OTLP path stays closed and the dashboard shows no data |
+| `SENTINEL_OTLP_INGEST_KEY` | No | Key of the bundled Collector, whose data goes to the demo project. Systems that connect with a project key do not need it |
+| `SENTINEL_FAULT_CONTROL_SECRET` | For fault experiments | Signs fault requests to the demo system, which must hold the same value |
 | `RAW_TELEMETRY_RETENTION_DAYS` | No | Raw event retention, 3 days by default |
 | `INCIDENT_LLM_ENABLED`, `INCIDENT_LLM_PROVIDER`, `INCIDENT_LLM_MODEL`, `INCIDENT_LLM_API_KEY`, `GEMINI_API_KEY` | No | Optional external suggestions, off by default. See [Incidents and root cause suggestions](#incidents-and-root-cause-suggestions) |
 | `VITE_CONTACT_EMAIL` | No | Address shown on the contact page |
@@ -202,15 +204,15 @@ Sign in with a username or email. For end users who should only watch the system
 an [operator account](docs/guides/operator-access.md) instead of a superuser. Operators
 see the monitoring and incident screens but not developer actions such as the fault lab.
 
-### 5. Generate traffic
+### 5. Connect a system
 
-```bash
-docker compose --profile workload up -d --build workload-runner
-```
+SentinelAI starts empty and shows data once a system reports to it.
 
-The runner sends bounded, real requests through the order flow. The dashboard only shows
-telemetry from these requests and from completed background jobs. See
-[docs/detection/model-readiness-workload.md](docs/detection/model-readiness-workload.md).
+- **Your own system:** create a project key on the Setup page and add the lines it shows to
+  your services. See [docs/guides/connect-services.md](docs/guides/connect-services.md).
+- **The demo shop:** five small services with a traffic generator and fault hooks, in
+  [sentinel-demo-shop](https://github.com/yasinserhatpeker/sentinel-demo-shop). Its README has the steps;
+  the SentinelAI side is in [docs/guides/demo-system.md](docs/guides/demo-system.md).
 
 ## Dashboard
 
@@ -347,7 +349,6 @@ Tests and checks:
 
 ```bash
 docker compose run --rm --build --no-deps api python manage.py test sentinel --settings=config.test_settings
-PYTHONPATH=demo-services python3 -m unittest common.test_fault common.test_telemetry
 docker compose run --rm frontend npm test
 docker compose run --rm frontend npm run build
 docker compose config --quiet
@@ -359,7 +360,6 @@ Logs:
 
 ```bash
 docker compose logs -f api worker beat
-docker compose logs -f orders-api
 ```
 
 `docker compose down` stops the stack and keeps the data. `docker compose down -v`
@@ -371,7 +371,7 @@ permanently deletes every local database, account and all stored telemetry.
 |---|---|
 | The dashboard does not open | `docker compose ps` shows `api` and `frontend` running |
 | Sign-in fails | Create the account with `createsuperuser` or check the [operator group](docs/guides/operator-access.md) |
-| No telemetry appears | `SENTINEL_OTLP_INGEST_KEY` is set, traffic is running, then `docker compose logs otel-collector api` |
+| No telemetry appears | The connected system holds an active project key and has traffic, then `docker compose logs api` |
 | The Collector uses old settings | `docker compose restart otel-collector` |
 | Backend code looks outdated | `docker compose up -d --build api worker beat` |
 | No root cause suggestion | The provider key is set and the worker was recreated after the change |
@@ -401,7 +401,7 @@ every pull request to `core-development` or `main` and on every push to those br
 
 | Job | What it runs |
 |---|---|
-| `backend` | Django tests (SQLite, `config.test_settings`) and the demo service tests |
+| `backend` | Django tests (SQLite, `config.test_settings`) |
 | `frontend` | `npm ci`, `npm test`, `npm run build` (vue-tsc and Vite) |
 | `runtime-smoke` | Whitespace check on changed lines, Compose validation, full stack start with `.env.example`, API and dashboard responses, cleanup in every case |
 

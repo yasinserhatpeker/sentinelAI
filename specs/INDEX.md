@@ -62,7 +62,7 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | final-evaluation | Reproducible final evaluation of detection, incident separation and root-cause findings | Yasin Serhat Peker | ml | active | 11/12/2026 10:40 | specs/final-evaluation/ |
 | enterprise-readiness | Enterprise readiness roadmap: SSO, roles and audit, notifications, real systems, deployment, reliability and compliance | Yasin Serhat Peker | platform | active | 11/12/2026 14:00 | specs/enterprise-readiness/ |
 | workspace-roles-and-audit | Workspace roles (owner, admin, operator, viewer), member management and an audit trail | Yasin Serhat Peker | platform | active | 11/12/2026 14:40 | specs/workspace-roles-and-audit/ |
-| demo-services-decoupling | Move the demo microservices out of the product and connect them through public contracts | Yasin Serhat Peker | platform | active | 11/12/2026 13:10 | specs/demo-services-decoupling/ |
+| demo-services-decoupling | Move the demo microservices out of the product and connect them through public contracts | Yasin Serhat Peker | platform | active | 29/12/2026 15:45 | specs/demo-services-decoupling/ |
 | incident-notifications | Incident notifications: in-app inbox, Slack and Microsoft Teams, and a settings page | Yasin Serhat Peker | backend | active | 11/12/2026 17:40 | specs/incident-notifications/ |
 | oidc-single-sign-on | Single sign-on with OpenID Connect | Yasin Serhat Peker | backend | active | 11/12/2026 18:40 | specs/oidc-single-sign-on/ |
 | landing-enterprise-redesign | An enterprise landing page with concrete copy, real product views and a security section | Yasin Serhat Peker | frontend | active | 11/12/2026 16:52 | specs/landing-enterprise-redesign/ |

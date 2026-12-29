@@ -1,8 +1,15 @@
-"""Run eight independent, full-window local fault experiments with real traffic."""
+"""Run independent, full-window local fault experiments with real traffic.
+
+    manage.py run_full_fault_holdout --scenarios fault-scenarios.json --gap-minutes 80
+    manage.py run_full_fault_holdout --scenarios - < fault-scenarios.json
+
+The demo system ships the scenario file (see ``sentinel.faults.scenarios``).
+"""
 
 from __future__ import annotations
 
 import json
+import sys
 import time
 from datetime import timedelta
 from uuid import uuid4
@@ -12,7 +19,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from sentinel.faults.orchestration import ACTIVE_STATUSES, complete_expired_recoveries, start_experiment, stop_experiment
-from sentinel.management.commands.verify_fault_experiments import SCENARIOS, timed_request
+from sentinel.faults.scenarios import FaultScenarioInvalid, parse_scenarios, timed_request
 from sentinel.models import FaultExperiment
 from sentinel.telemetry_pipeline import feature_window_start
 
@@ -37,9 +44,10 @@ def gap_start(previous: FaultExperiment | None, gap: timedelta):
 
 
 class Command(BaseCommand):
-    help = "Run each of the eight local fault types for six minutes on real demo traffic; never activate a model."
+    help = "Run each declared fault scenario for six minutes on real demo traffic; never activate a model."
 
     def add_arguments(self, parser):
+        parser.add_argument("--scenarios", required=True, help="The demo system's fault-scenarios.json, or - for standard input")
         parser.add_argument("--duration", type=int, default=360)
         parser.add_argument("--queue-jobs", type=int, default=50)
         parser.add_argument("--seed", type=int, default=9200)
@@ -62,6 +70,13 @@ class Command(BaseCommand):
         if gap != 0 and not 15 <= gap <= 90:
             raise CommandError("gap-minutes must be 0 or between 15 and 90")
         gap = timedelta(minutes=gap)
+        try:
+            raw = sys.stdin.read() if options["scenarios"] == "-" else open(options["scenarios"], encoding="utf-8").read()
+            scenarios = parse_scenarios(raw, duration)
+        except OSError as error:
+            raise CommandError("fault_scenarios_file_unreadable") from error
+        except FaultScenarioInvalid as error:
+            raise CommandError(str(error)) from error
 
         actor = get_user_model().objects.filter(is_active=True, is_superuser=True).order_by("pk").first()
         if actor is None:
@@ -70,9 +85,9 @@ class Command(BaseCommand):
         if FaultExperiment.objects.filter(environment="local", status__in=ACTIVE_STATUSES).exists():
             raise CommandError("active_or_recovering_fault_experiment")
 
-        self.stdout.write(json.dumps({"event": "holdout_started", "scenario_count": len(SCENARIOS), "duration_seconds": duration, "gap_minutes": int(gap.total_seconds() // 60)}), ending="\n")
+        self.stdout.write(json.dumps({"event": "holdout_started", "scenario_count": len(scenarios), "duration_seconds": duration, "gap_minutes": int(gap.total_seconds() // 60)}), ending="\n")
         previous = None
-        for index, scenario in enumerate(SCENARIOS, start=1):
+        for index, scenario in enumerate(scenarios, start=1):
             # Keep all fault/recovery intervals separate, including across services.
             while True:
                 complete_expired_recoveries()
@@ -128,7 +143,7 @@ class Command(BaseCommand):
             }), ending="\n")
             self.stdout.flush()
 
-        self.stdout.write(json.dumps({"event": "holdout_completed", "scenario_count": len(SCENARIOS)}), ending="\n")
+        self.stdout.write(json.dumps({"event": "holdout_completed", "scenario_count": len(scenarios)}), ending="\n")
 
     def _enqueue_reports(self, scenario, count):
         for _ in range(count):
